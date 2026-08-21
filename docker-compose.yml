@@ -13,7 +13,9 @@ services:
       # Must match the URL you actually open, otherwise SvelteKit rejects every
       # form submission with "Cross-site POST form submissions are forbidden".
       ORIGIN: ${ORIGIN:-http://localhost:3000}
-      # Uncomment for homelab services with self-signed certificates.
+      # Uncomment if favicons of internal services stay empty and the link
+      # dialog reports an untrusted certificate. Required for self-signed
+      # certs, which most homelab services use.
       # LINKIFY_INSECURE_TLS: '1'
     volumes:
       - linkify-data:/data

@@ -1,5 +1,12 @@
 import { redirect, type Handle } from '@sveltejs/kit';
 import { authEnabled, SESSION_COOKIE, verifySessionToken } from '$lib/server/auth';
+// Imported here so the TLS setting is applied at boot rather than on the first
+// favicon lookup, and so the warning shows up in the startup log.
+import { insecureTls } from '$lib/server/favicon';
+
+if (insecureTls()) {
+	console.warn('[linkify] LINKIFY_INSECURE_TLS=1 — TLS certificates are not verified.');
+}
 
 if (!authEnabled()) {
 	console.warn(

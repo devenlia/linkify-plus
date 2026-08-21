@@ -8,5 +8,5 @@ export const GET: RequestHandler = async ({ url }) => {
 	if (!target) error(400, 'Invalid URL');
 
 	const site = await resolveSite(target);
-	return json({ url: target, title: site.title, iconHash: site.iconHash });
+	return json({ url: target, title: site.title, iconHash: site.iconHash, error: site.error });
 };

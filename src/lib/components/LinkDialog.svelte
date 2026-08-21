@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import type { Category, Link } from '$lib/types';
+	import { faviconErrorMessage, type Category, type Link } from '$lib/types';
 
 	let {
 		open = $bindable(),
@@ -23,6 +23,7 @@
 	let previewHash = $state<string | null>(null);
 	let lookingUp = $state(false);
 	let error = $state<string | null>(null);
+	let iconNote = $state<string | null>(null);
 
 	$effect(() => {
 		if (!dialog) return;
@@ -31,6 +32,7 @@
 			name = link?.name ?? '';
 			previewHash = link?.iconHash ?? null;
 			error = null;
+			iconNote = null;
 			dialog.showModal();
 		} else if (!open && dialog.open) {
 			dialog.close();
@@ -42,12 +44,15 @@
 		const value = url.trim();
 		if (!value) return;
 		lookingUp = true;
+		iconNote = null;
 		try {
 			const response = await fetch(`/api/metadata?url=${encodeURIComponent(value)}`);
 			if (!response.ok) return;
 			const data = await response.json();
 			url = data.url;
 			previewHash = data.iconHash;
+			// Say why there is no icon instead of just showing none.
+			iconNote = faviconErrorMessage(data.error);
 			if (!name.trim() && data.title) name = data.title;
 		} catch {
 			// Offline or unreachable host — the user can still save by hand.
@@ -91,7 +96,13 @@
 				placeholder="grafana.home.lan"
 				class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			/>
-			{#if lookingUp}<span class="text-xs text-slate-400">Titel und Icon werden geladen…</span>{/if}
+			{#if lookingUp}
+				<span class="text-xs text-slate-400">Titel und Icon werden geladen…</span>
+			{:else if iconNote}
+				<span class="text-xs text-amber-600 dark:text-amber-400">
+					Kein Icon: {iconNote}
+				</span>
+			{/if}
 		</label>
 
 		<label class="grid gap-1.5 text-sm">

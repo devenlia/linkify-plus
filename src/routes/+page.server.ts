@@ -18,6 +18,7 @@ import {
 } from '$lib/server/db/links';
 import { listTags, parseTagInput } from '$lib/server/db/tags';
 import { normalizeUrl, resolveSite } from '$lib/server/favicon';
+import { faviconErrorMessage } from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
@@ -109,6 +110,8 @@ export const actions: Actions = {
 
 		const site = await resolveSite(link.url, { force: true });
 		setLinkIcon(link.id, site.iconId);
+
+		if (site.error) return fail(422, { error: faviconErrorMessage(site.error) });
 		return { success: true };
 	},
 
