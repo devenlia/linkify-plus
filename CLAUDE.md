@@ -25,6 +25,7 @@ SvelteKit 2 / Svelte 5 (runes forced on in `vite.config.ts`) with a single SQLit
 - `index.ts` exports a **process-wide singleton connection** cached on `globalThis` (survives HMR) and short-circuits to `undefined` when `building` is true, so `vite build` never opens a file. Also exports `tx()` — `node:sqlite` has no transaction helper — and `now()` for the second-precision integer timestamps used everywhere.
 - Migrations are numbered `.sql` files in `migrations/`, pulled in with `import.meta.glob(..., '?raw', eager)` so they land **inside the bundle** — reading them from disk would break in the container, where only `build/` is copied. The runner applies anything above `PRAGMA user_version` in a transaction. Adding a migration = dropping in `00N_name.sql`; never edit an applied one.
 - Each module (`links`, `categories`, `icons`, `tags`, `settings`) declares a private `Row` type for the snake_case SQL shape and a `toX()` mapper to the camelCase domain type in `$lib/types.ts`. Keep that boundary: snake_case never escapes `db/`.
+- Tags are **first-class**: they own a colour and survive with no links attached. The orphan purge that used to run inside `setLinkTags`/`deleteLink` is gone on purpose — it would delete a tag the moment it was created in the tag manager. Deletion is explicit only.
 
 ### Favicons are the non-obvious part
 
@@ -33,6 +34,14 @@ SvelteKit 2 / Svelte 5 (runes forced on in `vite.config.ts`) with a single SQLit
 **Failures are cached too.** A failed lookup writes a `FailureCode` (see `$lib/types.ts`, which also owns the German user-facing messages) and is remembered for 24h. Two things bypass that: `{ force: true }` from the "Icon neu laden" action, and a `cert` failure once `LINKIFY_INSECURE_TLS=1` is on. `LINKIFY_INSECURE_TLS` sets `NODE_TLS_REJECT_UNAUTHORIZED=0` process-wide at import time via `hooks.server.ts`.
 
 Fetching private/LAN addresses is **intentional** — it's a homelab dashboard, and only an authenticated user can add links. Don't add SSRF address filtering.
+
+### Bundled icon sets
+
+`src/lib/server/icons.ts` bundles Lucide and Simple Icons (~5,500 icons, 4.8 MB of path data) via `?raw` imports and parses them lazily on first use. They are **server-only on purpose**: the client bundle must not grow by megabytes, and a CDN is not an option because the container routinely runs without internet access.
+
+Two paths reach the browser, and nothing else: `/api/icons` returns at most 120 search hits, and `+page.server.ts` resolves each category's icon into the page payload as `CategoryView.iconSvg`. If you render a category icon anywhere new, resolve it server-side rather than reaching for the sets from a component.
+
+`categories.icon` stores an Iconify id (`lucide:server`). Values without a `:` are legacy emoji from before the library and still render through `CategoryIcon.svelte`'s fallback — keep that path. Search matches icon names, aliases, and a German synonym table, without which most German queries return nothing.
 
 ### Auth
 
@@ -43,7 +52,8 @@ Cookie `secure` follows the request protocol, not `NODE_ENV`, because homelab in
 ### Client
 
 - Mutations go through **form actions on `/` with `use:enhance`**, so the app works without JS. `fetch('?/action')` is used only for drag-drop reordering. After a successful action, dialogs call `invalidateAll()`.
-- `src/lib/stores/ui.svelte.ts` is a single `$state` class instance (`ui`) for edit mode, search query, tag filter, theme, and `topHit` — the first search result, which the layout's `/`-key handler opens on Enter. Click counts are fired with `navigator.sendBeacon` to `/api/click` so opening a link is never delayed.
+- `src/lib/stores/ui.svelte.ts` is a single `$state` class instance (`ui`) for reorder mode, search query, tag filter, theme, `topHit` (the first search result, which the layout's `/`-key handler opens on Enter) **and the open state of every dialog** — the add menu lives in the header (layout) while the dialogs are rendered by the dashboard (page), so that state has to be shared. Click counts are fired with `navigator.sendBeacon` to `/api/click` so opening a link is never delayed.
+- There is no edit mode. Editing is always reachable through a pencil that appears on hover and on `group-focus-within`; the reorder toggle only gates dragging and the move buttons.
 - Drag & drop in `+page.svelte` keeps a `working` copy of the link list for optimistic preview, then persists only the categories whose order actually changed. Keyboard `←/→` nudge buttons are the accessible equivalent — keep both working.
 - Tailwind v4 is configured **CSS-first in `src/app.css`** (`@theme` brand palette, `@custom-variant dark`, `@utility tile-grid`). There is no `tailwind.config.js`. Dark mode is a `.dark` class set pre-paint by the inline script in `app.html`.
 

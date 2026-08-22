@@ -1,9 +1,19 @@
 export type Category = {
 	id: number;
 	name: string;
+	/** Iconify id such as `lucide:server`, or a legacy emoji from before. */
 	icon: string | null;
 	sortIndex: number;
 };
+
+/** Everything needed to draw one icon, resolved on the server. */
+export type IconMarkup = { id: string; body: string; viewBox: string };
+
+/**
+ * A category plus its resolved icon. The icon sets stay on the server, so the
+ * markup travels with the page instead of the client looking anything up.
+ */
+export type CategoryView = Category & { iconSvg: IconMarkup | null };
 
 export type Link = {
 	id: number;
@@ -20,6 +30,44 @@ export type Link = {
 	lastOpenedAt: number | null;
 	tags: string[];
 };
+
+export type Tag = {
+	id: number;
+	name: string;
+	/** Hex colour. Assigned at random on creation, editable in the tag manager. */
+	color: string;
+};
+
+/**
+ * New tags are drawn from this palette at random. Mid-tones on purpose: the
+ * chip styling tints them towards black or white depending on the theme, so a
+ * colour has to stay readable in both directions.
+ */
+export const TAG_COLORS = [
+	'#ef4444',
+	'#f97316',
+	'#f59e0b',
+	'#eab308',
+	'#84cc16',
+	'#22c55e',
+	'#10b981',
+	'#14b8a6',
+	'#06b6d4',
+	'#0ea5e9',
+	'#3b82f6',
+	'#6366f1',
+	'#8b5cf6',
+	'#a855f7',
+	'#d946ef',
+	'#ec4899',
+	'#f43f5e'
+] as const;
+
+export const randomTagColor = (): string =>
+	TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)];
+
+/** Falls back to the first palette entry so a NULL colour never breaks styling. */
+export const tagColor = (color: string | null | undefined): string => color || TAG_COLORS[8];
 
 export const UNCATEGORIZED = 0;
 

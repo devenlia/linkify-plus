@@ -42,3 +42,41 @@
 	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 	gap: 0.75rem;
 }
+
+@layer components {
+	/*
+	 * Tag chips take their colour from an inline `--tag` custom property, so a
+	 * colour stored in the database needs no pre-generated utility class.
+	 * The palette is mid-tone, so light mode mixes towards black and dark mode
+	 * towards white to keep the label readable either way.
+	 */
+	.tag-chip {
+		--tag-bg: color-mix(in oklab, var(--tag) 14%, transparent);
+		--tag-fg: color-mix(in oklab, var(--tag) 62%, black);
+		--tag-ring: color-mix(in oklab, var(--tag) 30%, transparent);
+		background: var(--tag-bg);
+		color: var(--tag-fg);
+		box-shadow: inset 0 0 0 1px var(--tag-ring);
+	}
+
+	:where(.dark) .tag-chip {
+		--tag-bg: color-mix(in oklab, var(--tag) 22%, transparent);
+		--tag-fg: color-mix(in oklab, var(--tag) 78%, white);
+		--tag-ring: color-mix(in oklab, var(--tag) 38%, transparent);
+	}
+
+	/*
+	 * Selected filters get a stronger tint and a solid ring rather than a solid
+	 * fill: a filled chip would drop to unreadable contrast for the light
+	 * entries of the palette.
+	 */
+	.tag-chip[aria-pressed='true'] {
+		--tag-bg: color-mix(in oklab, var(--tag) 30%, transparent);
+		--tag-ring: var(--tag);
+		font-weight: 600;
+	}
+
+	.tag-dot {
+		background: var(--tag);
+	}
+}

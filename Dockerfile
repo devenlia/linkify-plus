@@ -7,6 +7,9 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
+# Source maps are debug-only, and the bundled icon sets alone produce a
+# 5.5 MB map of a raw string constant. Dropping them halves the image.
+RUN find build -name '*.map' -delete
 
 FROM node:24-alpine
 WORKDIR /app

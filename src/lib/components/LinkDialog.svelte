@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { faviconErrorMessage, type Category, type Link } from '$lib/types';
+	import { faviconErrorMessage, type Category, type Link, type Tag } from '$lib/types';
 
 	let {
 		open = $bindable(),
@@ -13,7 +13,7 @@
 		open: boolean;
 		link: Link | null;
 		categories: Category[];
-		knownTags: string[];
+		knownTags: Tag[];
 		defaultCategoryId?: number | null;
 	} = $props();
 
@@ -94,7 +94,7 @@
 				onblur={lookup}
 				required
 				placeholder="grafana.home.lan"
-				class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			/>
 			{#if lookingUp}
 				<span class="text-xs text-slate-400">Titel und Icon werden geladen…</span>
@@ -115,7 +115,7 @@
 					name="name"
 					bind:value={name}
 					placeholder="wird aus der Seite übernommen"
-					class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+					class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 				/>
 			</div>
 		</label>
@@ -125,7 +125,7 @@
 			<select
 				name="categoryId"
 				value={String(link?.categoryId ?? defaultCategoryId ?? '')}
-				class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			>
 				<option value="">Ohne Kategorie</option>
 				{#each categories as category (category.id)}
@@ -141,10 +141,10 @@
 				list="known-tags"
 				value={link?.tags.join(', ') ?? ''}
 				placeholder="monitoring, intern"
-				class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			/>
 			<datalist id="known-tags">
-				{#each knownTags as tag (tag)}<option value={tag}></option>{/each}
+				{#each knownTags as tag (tag.id)}<option value={tag.name}></option>{/each}
 			</datalist>
 		</label>
 
@@ -156,7 +156,7 @@
 					<input
 						name="description"
 						value={link?.description ?? ''}
-						class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 					/>
 				</label>
 				<label class="grid gap-1.5">
@@ -165,7 +165,7 @@
 						name="iconOverride"
 						value={link?.iconOverride ?? ''}
 						placeholder="Emoji oder Bild-URL"
-						class="rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 					/>
 				</label>
 			</div>

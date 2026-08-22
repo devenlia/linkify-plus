@@ -15,9 +15,10 @@ Released by **Jannis Machowetz - Devenlia IT & Software** under the MIT license.
 
 ## Features
 
-- Tile dashboard grouped by category, with drag & drop ordering
+- Tile dashboard grouped by category, with a dedicated reorder mode for drag & drop
 - Automatic favicon and page-title lookup, cached per origin inside the database
-- Tags and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
+- 5,500 bundled category icons — Lucide plus the Simple Icons brand set, searchable in German and English, with no external requests
+- Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
 - "Frequently used" section driven by a click counter
 - One password for the whole app, dark mode, works without JavaScript
 

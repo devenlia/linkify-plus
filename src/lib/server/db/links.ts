@@ -109,10 +109,8 @@ export function updateLink(id: number, input: LinkInput): void {
 }
 
 export function deleteLink(id: number): void {
-	tx(() => {
-		db.prepare('DELETE FROM links WHERE id = ?').run(id);
-		db.exec('DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM link_tags)');
-	});
+	// link_tags cascades; the tags themselves are kept and managed separately.
+	db.prepare('DELETE FROM links WHERE id = ?').run(id);
 }
 
 export function setLinkIcon(id: number, iconId: number | null): void {

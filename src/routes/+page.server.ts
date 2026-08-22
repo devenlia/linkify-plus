@@ -16,13 +16,26 @@ import {
 	updateLink,
 	type LinkInput
 } from '$lib/server/db/links';
-import { listTags, parseTagInput } from '$lib/server/db/tags';
+import {
+	createTag,
+	deleteTag,
+	listTags,
+	parseTagInput,
+	tagNameTaken,
+	updateTag
+} from '$lib/server/db/tags';
 import { normalizeUrl, resolveSite } from '$lib/server/favicon';
-import { faviconErrorMessage } from '$lib/types';
+import { getIcon } from '$lib/server/icons';
+import { faviconErrorMessage, randomTagColor } from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
-	categories: listCategories(),
+	// The icon sets never leave the server, so each category carries the markup
+	// for its own icon.
+	categories: listCategories().map((category) => ({
+		...category,
+		iconSvg: getIcon(category.icon)
+	})),
 	links: listLinks(),
 	tags: listTags()
 });
@@ -39,6 +52,16 @@ function optionalNumber(data: FormData, key: string): number | null {
 function requireId(data: FormData, key = 'id'): number | null {
 	const value = Number(text(data, key));
 	return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/** Only accepts a full hex colour; anything else falls back to the palette. */
+function colorOf(data: FormData): string {
+	const raw = text(data, 'color');
+	return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : randomTagColor();
+}
+
+function tagName(data: FormData): string {
+	return text(data, 'name').replace(/\s+/g, ' ').slice(0, 32);
 }
 
 function parseIdList(value: string): number[] {
@@ -119,7 +142,7 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const name = text(data, 'name');
 		if (!name) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		createCategory(name.slice(0, 60), text(data, 'icon').slice(0, 16) || null);
+		createCategory(name.slice(0, 60), text(data, 'icon').slice(0, 64) || null);
 		return { success: true };
 	},
 
@@ -128,7 +151,7 @@ export const actions: Actions = {
 		const id = requireId(data);
 		const name = text(data, 'name');
 		if (!id || !name) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		updateCategory(id, name.slice(0, 60), text(data, 'icon').slice(0, 16) || null);
+		updateCategory(id, name.slice(0, 60), text(data, 'icon').slice(0, 64) || null);
 		return { success: true };
 	},
 
@@ -137,6 +160,35 @@ export const actions: Actions = {
 		if (!id) return fail(400, { error: 'Unbekannte Kategorie.' });
 		// Links survive and move to the "Ohne Kategorie" group.
 		deleteCategory(id);
+		return { success: true };
+	},
+
+	createTag: async ({ request }) => {
+		const data = await request.formData();
+		const name = tagName(data);
+		if (!name) return fail(400, { error: 'Bitte einen Namen angeben.' });
+		if (!createTag(name, colorOf(data))) {
+			return fail(400, { error: 'Tag konnte nicht angelegt werden.' });
+		}
+		return { success: true };
+	},
+
+	updateTag: async ({ request }) => {
+		const data = await request.formData();
+		const id = requireId(data);
+		const name = tagName(data);
+		if (!id || !name) return fail(400, { error: 'Bitte einen Namen angeben.' });
+		// Tag names are NOCASE unique, so this would violate the index.
+		if (tagNameTaken(name, id)) return fail(409, { error: `Den Tag „${name}“ gibt es schon.` });
+		updateTag(id, name, colorOf(data));
+		return { success: true };
+	},
+
+	deleteTag: async ({ request }) => {
+		const id = requireId(await request.formData());
+		if (!id) return fail(400, { error: 'Unbekannter Tag.' });
+		// Removes it from every link it was attached to.
+		deleteTag(id);
 		return { success: true };
 	},
 

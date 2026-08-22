@@ -1,21 +1,49 @@
 import { browser } from '$app/environment';
-import type { Link } from '$lib/types';
+import type { CategoryView, Link } from '$lib/types';
 
 const THEME_KEY = 'linkify-theme';
 
 class UiState {
-	/** Reveals add/edit/delete affordances and enables dragging. */
-	editMode = $state(false);
+	/**
+	 * Only controls moving things around. Editing is always available through
+	 * the pencil that appears on hover, so it needs no mode of its own.
+	 */
+	reorderMode = $state(false);
 	query = $state('');
 	activeTags = $state<string[]>([]);
 	dark = $state(false);
 	/** First search result, so Enter in the search box can open it. */
 	topHit = $state<Link | null>(null);
 
+	// Dialog state lives in the store because the add menu sits in the header
+	// (layout) while the dialogs are rendered by the dashboard (page).
+	linkDialog = $state<{ open: boolean; link: Link | null; categoryId: number | null }>({
+		open: false,
+		link: null,
+		categoryId: null
+	});
+	categoryDialog = $state<{ open: boolean; category: CategoryView | null }>({
+		open: false,
+		category: null
+	});
+	tagDialogOpen = $state(false);
+
 	constructor() {
 		if (browser) {
 			this.dark = document.documentElement.classList.contains('dark');
 		}
+	}
+
+	openLinkDialog(link: Link | null = null, categoryId: number | null = null): void {
+		this.linkDialog = { open: true, link, categoryId };
+	}
+
+	openCategoryDialog(category: CategoryView | null = null): void {
+		this.categoryDialog = { open: true, category };
+	}
+
+	openTagDialog(): void {
+		this.tagDialogOpen = true;
 	}
 
 	toggleTheme(): void {

@@ -1,4 +1,13 @@
+import { randomTagColor, type Tag } from '$lib/types';
 import { db } from './index';
+
+type Row = { id: number; name: string; color: string | null };
+
+const toTag = (row: Row): Tag => ({
+	id: row.id,
+	name: row.name,
+	color: row.color ?? randomTagColor()
+});
 
 /** Splits the comma separated tag input of the link form into clean names. */
 export function parseTagInput(input: string | null | undefined): string[] {
@@ -11,11 +20,11 @@ export function parseTagInput(input: string | null | undefined): string[] {
 	return [...seen.values()].slice(0, 12);
 }
 
-export function listTags(): string[] {
-	const rows = db.prepare('SELECT name FROM tags ORDER BY name COLLATE NOCASE').all() as {
-		name: string;
-	}[];
-	return rows.map((row) => row.name);
+export function listTags(): Tag[] {
+	const rows = db
+		.prepare('SELECT id, name, color FROM tags ORDER BY name COLLATE NOCASE')
+		.all() as Row[];
+	return rows.map(toTag);
 }
 
 /** Tag names per link id, for building the dashboard payload in one pass. */
@@ -38,20 +47,53 @@ export function tagsByLink(): Map<number, string[]> {
 	return map;
 }
 
+/**
+ * Returns the id of `name`, creating the tag with a random colour if it is new.
+ * Tag names are NOCASE unique, so this never produces a near-duplicate.
+ */
+function ensureTag(name: string): number | undefined {
+	db.prepare('INSERT OR IGNORE INTO tags (name, color) VALUES (?, ?)').run(name, randomTagColor());
+	const row = db.prepare('SELECT id FROM tags WHERE name = ?').get(name) as
+		| { id: number }
+		| undefined;
+	return row?.id;
+}
+
 /** Replaces the tags of a link. Caller is responsible for the transaction. */
 export function setLinkTags(linkId: number, names: string[]): void {
 	db.prepare('DELETE FROM link_tags WHERE link_id = ?').run(linkId);
 
-	const insertTag = db.prepare('INSERT OR IGNORE INTO tags (name) VALUES (?)');
-	const findTag = db.prepare('SELECT id FROM tags WHERE name = ?');
 	const linkTag = db.prepare('INSERT OR IGNORE INTO link_tags (link_id, tag_id) VALUES (?, ?)');
-
 	for (const name of names) {
-		insertTag.run(name);
-		const row = findTag.get(name) as { id: number } | undefined;
-		if (row) linkTag.run(linkId, row.id);
+		const tagId = ensureTag(name);
+		if (tagId) linkTag.run(linkId, tagId);
 	}
 
-	// Drop tags that no link references any more so the filter bar stays clean.
-	db.exec('DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM link_tags)');
+	// Unused tags are deliberately kept. They are managed explicitly in the tag
+	// manager now, so a tag you created on purpose must not vanish the moment
+	// its last link is edited.
+}
+
+export function createTag(name: string, color: string): Tag | undefined {
+	const id = ensureTag(name);
+	if (!id) return undefined;
+	db.prepare('UPDATE tags SET color = ? WHERE id = ?').run(color, id);
+	return { id, name, color };
+}
+
+/** Renaming to a name that already exists would break the UNIQUE index. */
+export function tagNameTaken(name: string, exceptId: number): boolean {
+	const row = db.prepare('SELECT id FROM tags WHERE name = ? AND id <> ?').get(name, exceptId) as
+		| { id: number }
+		| undefined;
+	return Boolean(row);
+}
+
+export function updateTag(id: number, name: string, color: string): void {
+	db.prepare('UPDATE tags SET name = ?, color = ? WHERE id = ?').run(name, color, id);
+}
+
+/** link_tags rows cascade, so the tag disappears from every link at once. */
+export function deleteTag(id: number): void {
+	db.prepare('DELETE FROM tags WHERE id = ?').run(id);
 }
