@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  # main is no longer covered by the Docker workflow, so it is checked here.
+  push:
+    branches: [main]
+  pull_request:
+  # Called by the Docker workflow so an image is only published from a
+  # checkout that type-checks and builds.
+  workflow_call:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          # node:sqlite is a built-in, so the runtime version is not optional.
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm check
+
+      - run: pnpm build

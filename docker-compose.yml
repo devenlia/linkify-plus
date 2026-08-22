@@ -1,7 +1,9 @@
 services:
   linkify:
-    image: linkify-plus
-    build: .
+    image: devenlia/linkify-plus:latest
+    # Uncomment to build from this checkout instead of pulling the
+    # published image.
+    # build: .
     container_name: linkify-plus
     restart: unless-stopped
     ports:

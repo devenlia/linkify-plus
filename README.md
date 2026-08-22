@@ -1,11 +1,17 @@
 # Linkify+
 
+[![Docker](https://github.com/Devenlia/linkify-plus/actions/workflows/docker.yml/badge.svg)](https://github.com/Devenlia/linkify-plus/actions/workflows/docker.yml)
+[![Docker Pulls](https://img.shields.io/docker/pulls/devenlia/linkify-plus)](https://hub.docker.com/r/devenlia/linkify-plus)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A small self-hosted start page for the tools and sites you use every day.
 Links live as tiles grouped into categories, favicons are fetched and cached
 automatically, and search is a keystroke away.
 
 Runs as a **single container** with a **single SQLite file** — no external
 database, no native modules, no build toolchain in the image.
+
+Released by **Jannis Machowetz - Devenlia IT & Software** under the MIT license.
 
 ## Features
 
@@ -24,7 +30,7 @@ docker run -d \
   -e LINKIFY_PASSWORD=your-password \
   -e ORIGIN=http://your-host:3000 \
   --name linkify-plus \
-  linkify-plus
+  devenlia/linkify-plus:latest
 ```
 
 Or use the included `docker-compose.yml`:
@@ -34,6 +40,17 @@ echo "LINKIFY_PASSWORD=your-password" > .env
 echo "ORIGIN=http://your-host:3000" >> .env
 docker compose up -d
 ```
+
+### Image tags
+
+Published to [Docker Hub](https://hub.docker.com/r/devenlia/linkify-plus) for
+`linux/amd64` and `linux/arm64`, so a Raspberry Pi works as well as a NUC.
+
+| Tag | Points at |
+| --- | --- |
+| `latest` | The newest stable release. Pre-releases never move it. |
+| `1.2.3`, `1.2` | A specific release, from its `v1.2.3` tag. |
+| `sha-abc1234` | One specific commit, for pinning or rollback. |
 
 ### Configuration
 
@@ -77,6 +94,38 @@ pnpm build    # production build into build/
 pnpm start    # run the production build
 ```
 
+There is no test suite — `pnpm check` is what CI enforces.
+
+## Releasing
+
+Pushes to `main` and pull requests run `pnpm check` and `pnpm build`. Nothing is
+published from `main` itself — an image reaches Docker Hub only when a **GitHub
+release is published**:
+
+```sh
+git tag v1.2.3
+git push origin v1.2.3
+gh release create v1.2.3 --generate-notes
+```
+
+The workflow then re-runs the checks against the tagged commit and pushes
+`1.2.3`, `1.2` and `sha-<commit>`, plus `latest` unless the release is marked as
+a pre-release. Running the Docker workflow manually from the Actions tab
+publishes only a `sha-` tag, which is the safe way to test the pipeline without
+cutting a release.
+
+The workflows live in `.github/workflows/`. Publishing needs two repository
+secrets:
+
+| Secret | Value |
+| --- | --- |
+| `DOCKERHUB_USERNAME` | Docker Hub account with push access to the image. |
+| `DOCKERHUB_TOKEN` | A Docker Hub **access token**, not the account password. |
+
+Forks publishing to their own namespace can set a repository **variable**
+`DOCKERHUB_IMAGE` (e.g. `yourname/linkify-plus`) instead of editing the
+workflow.
+
 ## Favicons don't load
 
 The link dialog says why. Enter the URL, leave the field, and the reason appears
@@ -100,3 +149,15 @@ before the switch was flipped is retried on the next attempt.
 Linkify+ deliberately fetches favicons from private network addresses — that is
 the point of a homelab dashboard. Only someone who already knows the password
 can add links, so no address filtering is applied to those requests.
+
+The interface is in German; code, comments and commit messages are in English.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `pnpm check` before opening a
+PR — it is the same check CI runs. For anything larger than a bug fix, open an
+issue first so the direction can be agreed on.
+
+## License
+
+[MIT](LICENSE) © Jannis Machowetz - Devenlia IT & Software

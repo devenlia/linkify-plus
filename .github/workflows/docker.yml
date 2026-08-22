@@ -1,0 +1,58 @@
+name: Docker
+
+on:
+  # Publishing is tied to a GitHub release, not to every commit on main.
+  release:
+    types: [published]
+  # Manual runs only produce a sha- tag, never latest.
+  workflow_dispatch:
+
+env:
+  # Override with a repository variable DOCKERHUB_IMAGE to publish elsewhere,
+  # e.g. in a fork.
+  IMAGE_NAME: ${{ vars.DOCKERHUB_IMAGE || 'devenlia/linkify-plus' }}
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      # arm64 is emulated on the amd64 runner; the image has no native modules,
+      # so this stays cheap.
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          # latest is decided explicitly below, never inferred from the ref.
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
