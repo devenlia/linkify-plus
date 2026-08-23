@@ -41,18 +41,22 @@
 		<LinkIcon {link} />
 		<span class="line-clamp-2 text-sm font-medium">{link.name}</span>
 		{#if link.tags.length}
-			<span class="flex max-h-9 flex-wrap justify-center gap-1 overflow-hidden">
-				{#each link.tags as tag (tag)}
-					<span
-						class="tag-chip rounded-full px-1.5 py-0.5 text-[10px] leading-tight font-medium"
-						style="--tag: {tagColor(colors.get(tag))}"
-					>
-						{tag}
-					</span>
-				{/each}
-			</span>
+			<span class="sr-only">Tags: {link.tags.join(', ')}</span>
 		{/if}
 	</a>
+
+	<!-- Mirrors the edit button in the opposite corner. Decorative and click
+	     through, so the dots never steal a click from the tile. -->
+	{#if link.tags.length}
+		<div class="pointer-events-none absolute -top-1 left-2.5 flex gap-1" aria-hidden="true">
+			{#each link.tags as tag (tag)}
+				<span
+					class="size-2 rounded-full ring-2 ring-slate-100 dark:ring-slate-950"
+					style="background: {tagColor(colors.get(tag))}"
+				></span>
+			{/each}
+		</div>
+	{/if}
 
 	<!-- Editing needs no mode: the pencil appears on hover and on keyboard focus. -->
 	<button

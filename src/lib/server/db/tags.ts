@@ -59,19 +59,28 @@ function ensureTag(name: string): number | undefined {
 	return row?.id;
 }
 
-/** Replaces the tags of a link. Caller is responsible for the transaction. */
+/**
+ * Replaces the tags of a link. Caller is responsible for the transaction.
+ *
+ * Only existing tags are linked — a name that is not in the tags table is
+ * dropped rather than created. Tags are created in the tag manager, where they
+ * get a colour and can be renamed; letting the link form invent them silently
+ * would fill the filter bar with typos.
+ *
+ * Unused tags are deliberately kept, so a tag does not vanish the moment its
+ * last link is edited.
+ */
 export function setLinkTags(linkId: number, names: string[]): void {
 	db.prepare('DELETE FROM link_tags WHERE link_id = ?').run(linkId);
 
+	// tags.name is NOCASE unique, so this matches regardless of casing.
+	const find = db.prepare('SELECT id FROM tags WHERE name = ?');
 	const linkTag = db.prepare('INSERT OR IGNORE INTO link_tags (link_id, tag_id) VALUES (?, ?)');
-	for (const name of names) {
-		const tagId = ensureTag(name);
-		if (tagId) linkTag.run(linkId, tagId);
-	}
 
-	// Unused tags are deliberately kept. They are managed explicitly in the tag
-	// manager now, so a tag you created on purpose must not vanish the moment
-	// its last link is edited.
+	for (const name of names) {
+		const row = find.get(name) as { id: number } | undefined;
+		if (row) linkTag.run(linkId, row.id);
+	}
 }
 
 export function createTag(name: string, color: string): Tag | undefined {

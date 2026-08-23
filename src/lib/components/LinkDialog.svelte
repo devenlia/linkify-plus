@@ -8,6 +8,7 @@
 		iconModeOf,
 		isImageUrl,
 		LOGO_PREFIX,
+		tagColor,
 		type Category,
 		type IconMarkup,
 		type IconMode,
@@ -52,6 +53,8 @@
 	let customIcon = $state('');
 	let iconPickerOpen = $state(false);
 	let logoPickerOpen = $state(false);
+	/** Only names that exist in `knownTags`; new tags come from the tag manager. */
+	let selectedTags = $state<string[]>([]);
 
 	// The stored value is derived from the mode, so switching modes never
 	// leaves a stale override behind.
@@ -81,12 +84,19 @@
 			iconMarkup = link?.iconSvg ?? null;
 			logoName = stored.startsWith(LOGO_PREFIX) ? stored.slice(LOGO_PREFIX.length) : null;
 			customIcon = iconMode === 'logo' && !logoName ? stored : '';
+			selectedTags = [...(link?.tags ?? [])];
 
 			dialog.showModal();
 		} else if (!open && dialog.open) {
 			dialog.close();
 		}
 	});
+
+	function toggleTag(name: string) {
+		selectedTags = selectedTags.includes(name)
+			? selectedTags.filter((entry) => entry !== name)
+			: [...selectedTags, name];
+	}
 
 	/** Prefills title and icon from the site itself once a URL is entered. */
 	async function lookup() {
@@ -282,19 +292,41 @@
 			</select>
 		</label>
 
-		<label class="grid gap-1.5 text-sm">
+		<div class="grid gap-1.5 text-sm">
 			<span class="font-medium">Tags</span>
-			<input
-				name="tags"
-				list="known-tags"
-				value={link?.tags.join(', ') ?? ''}
-				placeholder="monitoring, intern"
-				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
-			/>
-			<datalist id="known-tags">
-				{#each knownTags as tag (tag.id)}<option value={tag.name}></option>{/each}
-			</datalist>
-		</label>
+			<!-- The server ignores unknown names anyway, so offer the existing ones
+			     instead of a free field that silently drops what you type. -->
+			<input type="hidden" name="tags" value={selectedTags.join(', ')} />
+			{#if knownTags.length}
+				<div class="flex flex-wrap gap-1.5">
+					{#each knownTags as tag (tag.id)}
+						{@const selected = selectedTags.includes(tag.name)}
+						<!-- The dot keeps the colour readable while unselected, where the
+						     chip itself stays neutral so on and off are unmistakable. -->
+						<button
+							type="button"
+							onclick={() => toggleTag(tag.name)}
+							aria-pressed={selected}
+							style="--tag: {tagColor(tag.color)}"
+							class="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition
+								{selected
+								? 'tag-chip'
+								: 'text-slate-500 ring-1 ring-slate-300 hover:bg-slate-100 dark:text-slate-400 dark:ring-slate-700 dark:hover:bg-slate-800'}"
+						>
+							<span
+								class="size-2 shrink-0 rounded-full transition {selected ? '' : 'opacity-50'}"
+								style="background: {tagColor(tag.color)}"
+							></span>
+							{tag.name}
+						</button>
+					{/each}
+				</div>
+			{:else}
+				<p class="text-xs text-slate-500">
+					Noch keine Tags. Über <span class="font-medium">+ → Tags verwalten</span> anlegen.
+				</p>
+			{/if}
+		</div>
 
 		<details class="text-sm">
 			<summary class="cursor-pointer text-slate-500 select-none">Mehr</summary>
