@@ -1,7 +1,7 @@
 <script lang="ts">
 	import LinkIcon from './LinkIcon.svelte';
 	import { countClick, ui } from '$lib/stores/ui.svelte';
-	import { tagColor, type Link } from '$lib/types';
+	import { tagColor, type LinkView } from '$lib/types';
 
 	let {
 		link,
@@ -11,12 +11,12 @@
 		ondragover,
 		ondragend
 	}: {
-		link: Link;
+		link: LinkView;
 		/** Tag name to colour, so a tile does not have to carry its own copy. */
 		colors: Map<string, string>;
-		onedit: (link: Link) => void;
-		ondragstart?: (event: DragEvent, link: Link) => void;
-		ondragover?: (event: DragEvent, link: Link) => void;
+		onedit: (link: LinkView) => void;
+		ondragstart?: (event: DragEvent, link: LinkView) => void;
+		ondragover?: (event: DragEvent, link: LinkView) => void;
 		ondragend?: () => void;
 	} = $props();
 </script>

@@ -17,7 +17,9 @@ Released by **Jannis Machowetz - Devenlia IT & Software** under the MIT license.
 
 - Tile dashboard grouped by category, with a dedicated reorder mode for drag & drop
 - Automatic favicon and page-title lookup, cached per origin inside the database
-- 5,500 bundled category icons — Lucide plus the Simple Icons brand set, searchable in German and English, with no external requests
+- Three ways to give a link an icon: fetch the site's favicon, pick a symbol from the bundled Lucide set, or pick the actual service logo from 2,300 bundled logos — plus a field for your own image URL
+- 5,500 bundled category icons — Lucide plus the Simple Icons brand set, searchable in German and English
+- Every icon and logo ships with the image, so nothing is fetched from a CDN at runtime
 - Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
 - "Frequently used" section driven by a click counter
 - One password for the whole app, dark mode, works without JavaScript
@@ -150,6 +152,13 @@ before the switch was flipped is retried on the next attempt.
 Linkify+ deliberately fetches favicons from private network addresses — that is
 the point of a homelab dashboard. Only someone who already knows the password
 can add links, so no address filtering is applied to those requests.
+
+Favicon lookups fail often enough on segmented networks — where outbound
+traffic from the container is filtered — that they cannot be the only way to
+give a link an icon. That is what the bundled symbol and logo libraries are
+for: they need no network at all. `pnpm logos:sync` re-vendors the logo set
+from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons); its
+output under `static/logos/` is committed, so builds stay offline.
 
 The interface is in German; code, comments and commit messages are in English.
 

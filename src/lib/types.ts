@@ -15,6 +15,27 @@ export type IconMarkup = { id: string; body: string; viewBox: string };
  */
 export type CategoryView = Category & { iconSvg: IconMarkup | null };
 
+/** A link plus its resolved icon-library markup, for the same reason. */
+export type LinkView = Link & { iconSvg: IconMarkup | null };
+
+/** How a link gets its icon. Derived from `iconOverride`, never stored. */
+export type IconMode = 'auto' | 'icon' | 'logo';
+
+export const LOGO_PREFIX = 'logo:';
+const ICONIFY_ID = /^[a-z0-9-]+:[a-z0-9-]+$/;
+
+export function iconModeOf(iconOverride: string | null | undefined): IconMode {
+	const value = iconOverride?.trim();
+	if (!value) return 'auto';
+	if (value.startsWith(LOGO_PREFIX)) return 'logo';
+	if (ICONIFY_ID.test(value)) return 'icon';
+	// A pasted image URL or a legacy emoji — both live under the logo mode's
+	// free field.
+	return 'logo';
+}
+
+export const isImageUrl = (value: string): boolean => /^(https?:)?\/\//i.test(value.trim());
+
 export type Link = {
 	id: number;
 	categoryId: number | null;

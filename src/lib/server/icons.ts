@@ -226,7 +226,8 @@ const strip = ({ id, body, viewBox }: Entry): IconMarkup => ({ id, body, viewBox
 
 /** Resolves a stored icon value. Returns null for emoji and unknown ids. */
 export function getIcon(id: string | null | undefined): IconMarkup | null {
-	if (!id || !id.includes(':')) return null;
+	// `logo:` belongs to the separate logo library; bail out before parsing.
+	if (!id || !id.includes(':') || id.startsWith('logo:')) return null;
 	const entry = index().get(id);
 	return entry ? strip(entry) : null;
 }

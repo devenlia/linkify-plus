@@ -26,6 +26,7 @@ import {
 } from '$lib/server/db/tags';
 import { normalizeUrl, resolveSite } from '$lib/server/favicon';
 import { getIcon } from '$lib/server/icons';
+import { LOGO_PREFIX, logoName } from '$lib/server/logos';
 import { faviconErrorMessage, randomTagColor } from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -36,7 +37,9 @@ export const load: PageServerLoad = () => ({
 		...category,
 		iconSvg: getIcon(category.icon)
 	})),
-	links: listLinks(),
+	// Same reason as the categories: an icon-library override is resolved here
+	// so no icon data has to reach the browser.
+	links: listLinks().map((link) => ({ ...link, iconSvg: getIcon(link.iconOverride) })),
 	tags: listTags()
 });
 
@@ -52,6 +55,14 @@ function optionalNumber(data: FormData, key: string): number | null {
 function requireId(data: FormData, key = 'id'): number | null {
 	const value = Number(text(data, key));
 	return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/** Drops a `logo:` reference to a logo this build does not ship. */
+function iconOverrideOf(data: FormData): string | null {
+	const value = text(data, 'iconOverride').slice(0, 300);
+	if (!value) return null;
+	if (value.startsWith(LOGO_PREFIX)) return logoName(value) ? value : null;
+	return value;
 }
 
 /** Only accepts a full hex colour; anything else falls back to the palette. */
@@ -89,7 +100,7 @@ async function readLinkForm(
 			url,
 			categoryId: optionalNumber(data, 'categoryId'),
 			description: text(data, 'description').slice(0, 300) || null,
-			iconOverride: text(data, 'iconOverride').slice(0, 300) || null,
+			iconOverride: iconOverrideOf(data),
 			tags: parseTagInput(text(data, 'tags'))
 		},
 		iconId: site.iconId

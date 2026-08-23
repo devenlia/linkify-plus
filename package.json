@@ -10,7 +10,8 @@
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
-		"start": "node build"
+		"start": "node build",
+		"logos:sync": "node scripts/sync-logos.mjs"
 	},
 	"devDependencies": {
 		"@iconify-json/lucide": "^1.2.125",

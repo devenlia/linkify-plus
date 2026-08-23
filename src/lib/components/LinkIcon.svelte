@@ -1,15 +1,15 @@
 <script lang="ts">
-	import type { Link } from '$lib/types';
+	import { isImageUrl, LOGO_PREFIX, type LinkView } from '$lib/types';
 
-	let { link, size = 'md' }: { link: Link; size?: 'sm' | 'md' } = $props();
+	let { link, size = 'md' }: { link: LinkView; size?: 'sm' | 'md' } = $props();
 
-	// An emoji override is anything short that is not a URL.
-	const isEmoji = $derived(
-		Boolean(link.iconOverride) && !/^(https?:)?\/\//i.test(link.iconOverride ?? '')
-	);
-	const src = $derived(
-		isEmoji ? null : (link.iconOverride ?? (link.iconHash ? `/icons/${link.iconHash}` : null))
-	);
+	const override = $derived(link.iconOverride?.trim() ?? '');
+	/** A logo from the vendored library, served from our own origin. */
+	const logo = $derived(override.startsWith(LOGO_PREFIX) ? override.slice(LOGO_PREFIX.length) : null);
+	/** A pasted image URL. Anything else non-empty is a legacy emoji. */
+	const url = $derived(!logo && !link.iconSvg && override && isImageUrl(override) ? override : null);
+	const emoji = $derived(!logo && !link.iconSvg && override && !url ? override : null);
+
 	const initials = $derived(
 		link.name
 			.split(/\s+/)
@@ -21,10 +21,23 @@
 	const box = $derived(size === 'sm' ? 'size-6 text-xs' : 'size-10 text-base');
 </script>
 
-{#if isEmoji}
-	<span class="{box} grid place-items-center text-2xl leading-none">{link.iconOverride}</span>
-{:else if src}
-	<img {src} alt="" loading="lazy" class="{box} rounded-md object-contain" />
+{#if logo}
+	<img src="/logos/{logo}.svg" alt="" loading="lazy" class="{box} rounded-md object-contain" />
+{:else if link.iconSvg}
+	<svg viewBox={link.iconSvg.viewBox} class="{box} p-0.5" aria-hidden="true">
+		{@html link.iconSvg.body}
+	</svg>
+{:else if emoji}
+	<span class="{box} grid place-items-center text-2xl leading-none">{emoji}</span>
+{:else if url}
+	<img src={url} alt="" loading="lazy" class="{box} rounded-md object-contain" />
+{:else if link.iconHash}
+	<img
+		src="/icons/{link.iconHash}"
+		alt=""
+		loading="lazy"
+		class="{box} rounded-md object-contain"
+	/>
 {:else}
 	<span
 		class="{box} bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-200 grid place-items-center rounded-md font-semibold"

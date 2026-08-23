@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import type { CategoryView, Link } from '$lib/types';
+import type { CategoryView, Link, LinkView } from '$lib/types';
 
 const THEME_KEY = 'linkify-theme';
 
@@ -13,11 +13,11 @@ class UiState {
 	activeTags = $state<string[]>([]);
 	dark = $state(false);
 	/** First search result, so Enter in the search box can open it. */
-	topHit = $state<Link | null>(null);
+	topHit = $state<LinkView | null>(null);
 
 	// Dialog state lives in the store because the add menu sits in the header
 	// (layout) while the dialogs are rendered by the dashboard (page).
-	linkDialog = $state<{ open: boolean; link: Link | null; categoryId: number | null }>({
+	linkDialog = $state<{ open: boolean; link: LinkView | null; categoryId: number | null }>({
 		open: false,
 		link: null,
 		categoryId: null
@@ -34,7 +34,7 @@ class UiState {
 		}
 	}
 
-	openLinkDialog(link: Link | null = null, categoryId: number | null = null): void {
+	openLinkDialog(link: LinkView | null = null, categoryId: number | null = null): void {
 		this.linkDialog = { open: true, link, categoryId };
 	}
 

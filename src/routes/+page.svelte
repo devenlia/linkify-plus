@@ -6,14 +6,14 @@
 	import LinkTile from '$lib/components/LinkTile.svelte';
 	import TagDialog from '$lib/components/TagDialog.svelte';
 	import { matchesFilter, ui } from '$lib/stores/ui.svelte';
-	import { tagColor, type CategoryView, type Link } from '$lib/types';
+	import { tagColor, type CategoryView, type LinkView } from '$lib/types';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
 	// Local copy that only exists during a drag, so the grid can preview the
 	// new order before it is persisted.
-	let working = $state<Link[] | null>(null);
+	let working = $state<LinkView[] | null>(null);
 	let draggingId = $state<number | null>(null);
 
 	const links = $derived(working ?? data.links);
@@ -22,7 +22,7 @@
 	const colors = $derived(new Map(data.tags.map((tag) => [tag.name, tag.color])));
 
 	const groups = $derived.by(() => {
-		const result: { category: CategoryView | null; links: Link[] }[] = data.categories.map(
+		const result: { category: CategoryView | null; links: LinkView[] }[] = data.categories.map(
 			(category) => ({
 				category,
 				links: visible.filter((link) => link.categoryId === category.id)
@@ -51,7 +51,7 @@
 		ui.topHit = ui.filtering ? (visible[0] ?? null) : null;
 	});
 
-	function orderMap(list: Link[]): Map<number | null, number[]> {
+	function orderMap(list: LinkView[]): Map<number | null, number[]> {
 		const map = new Map<number | null, number[]>();
 		for (const link of list) {
 			const entry = map.get(link.categoryId);
@@ -68,7 +68,7 @@
 		await fetch('?/reorderLinks', { method: 'POST', body });
 	}
 
-	function handleDragStart(event: DragEvent, link: Link) {
+	function handleDragStart(event: DragEvent, link: LinkView) {
 		if (!ui.reorderMode) return;
 		draggingId = link.id;
 		working = [...data.links];
@@ -91,7 +91,7 @@
 		working = list;
 	}
 
-	function handleDragOverTile(event: DragEvent, link: Link) {
+	function handleDragOverTile(event: DragEvent, link: LinkView) {
 		if (draggingId === null || link.id === draggingId) return;
 		event.preventDefault();
 		moveDragged(link.categoryId, link.id);
@@ -121,7 +121,7 @@
 	}
 
 	/** Keyboard-reachable alternative to dragging. */
-	async function nudge(link: Link, direction: -1 | 1) {
+	async function nudge(link: LinkView, direction: -1 | 1) {
 		const siblings = links.filter((entry) => entry.categoryId === link.categoryId);
 		const index = siblings.findIndex((entry) => entry.id === link.id);
 		const target = index + direction;
