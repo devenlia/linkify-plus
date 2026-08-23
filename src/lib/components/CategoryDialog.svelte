@@ -13,6 +13,9 @@
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let error = $state<string | null>(null);
 	let nameInput = $state<HTMLInputElement | null>(null);
+	// Controlled, for the same reason as the fields in the link dialog: the
+	// dialog element survives, so an abandoned rename would come back.
+	let name = $state('');
 	/** The stored value: an Iconify id, or a legacy emoji on old categories. */
 	let icon = $state('');
 	let iconSvg = $state<IconMarkup | null>(null);
@@ -22,6 +25,7 @@
 		if (!dialog) return;
 		if (open && !dialog.open) {
 			error = null;
+			name = category?.name ?? '';
 			icon = category?.icon ?? '';
 			iconSvg = category?.iconSvg ?? null;
 			dialog.showModal();
@@ -84,7 +88,7 @@
 				<span class="font-medium">Name</span>
 				<input
 					name="name"
-					value={category?.name ?? ''}
+					bind:value={name}
 					required
 					maxlength="60"
 					bind:this={nameInput}

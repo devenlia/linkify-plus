@@ -79,6 +79,9 @@
 			{/if}
 
 			<div class="flex flex-col gap-2">
+				<!-- Rebuilt on every open so a rename that was typed but never saved
+				     does not come back the next time. -->
+				{#key open}
 				{#each tags as tag (tag.id)}
 					<form method="POST" action="?/updateTag" use:enhance={submit} class="grid gap-2">
 						<input type="hidden" name="id" value={tag.id} />
@@ -145,6 +148,7 @@
 						{/if}
 					</form>
 				{/each}
+				{/key}
 
 				{#if !tags.length}
 					<p class="py-6 text-center text-sm text-slate-500">

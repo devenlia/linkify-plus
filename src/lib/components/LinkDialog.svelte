@@ -39,6 +39,11 @@
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let url = $state('');
 	let name = $state('');
+	// Controlled like every other field: the <dialog> is never destroyed, so an
+	// uncontrolled input keeps whatever an abandoned edit left in the DOM and
+	// silently saves it the next time the dialog is opened.
+	let categoryId = $state('');
+	let description = $state('');
 	let previewHash = $state<string | null>(null);
 	let lookingUp = $state(false);
 	let error = $state<string | null>(null);
@@ -84,6 +89,8 @@
 			iconMarkup = link?.iconSvg ?? null;
 			logoName = stored.startsWith(LOGO_PREFIX) ? stored.slice(LOGO_PREFIX.length) : null;
 			customIcon = iconMode === 'logo' && !logoName ? stored : '';
+			categoryId = String(link?.categoryId ?? defaultCategoryId ?? '');
+			description = link?.description ?? '';
 			selectedTags = [...(link?.tags ?? [])];
 
 			dialog.showModal();
@@ -282,7 +289,7 @@
 			<span class="font-medium">Kategorie</span>
 			<select
 				name="categoryId"
-				value={String(link?.categoryId ?? defaultCategoryId ?? '')}
+				bind:value={categoryId}
 				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			>
 				<option value="">Ohne Kategorie</option>
@@ -335,7 +342,7 @@
 					<span class="font-medium">Beschreibung</span>
 					<input
 						name="description"
-						value={link?.description ?? ''}
+						bind:value={description}
 						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 					/>
 				</label>
