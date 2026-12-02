@@ -9,12 +9,10 @@
  * segmented network the favicon fetch is exactly the thing that fails, so a
  * logo picker reaching for a CDN would fail in the same situations.
  */
+import { LOGO_PREFIX } from '$lib/types';
 import raw from './logo-index.json?raw';
 
 type Index = { commit: string; count: number; terms: Record<string, string> };
-
-/** Prefix used in `links.icon_override` to mean "a logo from this library". */
-export const LOGO_PREFIX = 'logo:';
 
 const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 

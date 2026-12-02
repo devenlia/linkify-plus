@@ -1,4 +1,4 @@
-import { randomTagColor, type Tag } from '$lib/types';
+import { tagColor, type Tag } from '$lib/types';
 import { db } from './index';
 
 type Row = { id: number; name: string; color: string | null };
@@ -6,7 +6,9 @@ type Row = { id: number; name: string; color: string | null };
 const toTag = (row: Row): Tag => ({
 	id: row.id,
 	name: row.name,
-	color: row.color ?? randomTagColor()
+	// Not random: a fallback that changed on every render would make the tag
+	// flicker between colours.
+	color: tagColor(row.color)
 });
 
 /** Splits the comma separated tag input of the link form into clean names. */
@@ -47,16 +49,11 @@ export function tagsByLink(): Map<number, string[]> {
 	return map;
 }
 
-/**
- * Returns the id of `name`, creating the tag with a random colour if it is new.
- * Tag names are NOCASE unique, so this never produces a near-duplicate.
- */
-function ensureTag(name: string): number | undefined {
-	db.prepare('INSERT OR IGNORE INTO tags (name, color) VALUES (?, ?)').run(name, randomTagColor());
-	const row = db.prepare('SELECT id FROM tags WHERE name = ?').get(name) as
-		| { id: number }
+export function getTag(id: number): Tag | undefined {
+	const row = db.prepare('SELECT id, name, color FROM tags WHERE id = ?').get(id) as
+		| Row
 		| undefined;
-	return row?.id;
+	return row ? toTag(row) : undefined;
 }
 
 /**
@@ -83,18 +80,23 @@ export function setLinkTags(linkId: number, names: string[]): void {
 	}
 }
 
+/**
+ * Creates a tag, or returns undefined if the name is taken. Tag names are
+ * NOCASE unique, so "media" collides with an existing "Media" — and must not
+ * quietly recolour it, which is what an upsert would do.
+ */
 export function createTag(name: string, color: string): Tag | undefined {
-	const id = ensureTag(name);
-	if (!id) return undefined;
-	db.prepare('UPDATE tags SET color = ? WHERE id = ?').run(color, id);
-	return { id, name, color };
+	const row = db
+		.prepare('INSERT INTO tags (name, color) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING id')
+		.get(name, color) as { id: number } | undefined;
+	return row ? { id: row.id, name, color } : undefined;
 }
 
-/** Renaming to a name that already exists would break the UNIQUE index. */
-export function tagNameTaken(name: string, exceptId: number): boolean {
-	const row = db.prepare('SELECT id FROM tags WHERE name = ? AND id <> ?').get(name, exceptId) as
-		| { id: number }
-		| undefined;
+/** Whether another tag already uses this name, ignoring case. */
+export function tagNameTaken(name: string, exceptId: number | null = null): boolean {
+	const row = db
+		.prepare('SELECT id FROM tags WHERE name = ? AND id IS NOT ?')
+		.get(name, exceptId) as { id: number } | undefined;
 	return Boolean(row);
 }
 

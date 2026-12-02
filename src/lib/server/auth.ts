@@ -27,21 +27,35 @@ export function authEnabled(): boolean {
 	return Boolean(env.LINKIFY_PASSWORD);
 }
 
+/** The generated secret never changes once stored, so one lookup is enough. */
+let storedSecret: string | null = null;
+
 /**
  * Sessions are stateless: the cookie carries its own expiry and a signature.
  * That keeps logins alive across container restarts.
  */
 function secret(): string {
 	if (env.LINKIFY_SECRET) return env.LINKIFY_SECRET;
+	if (storedSecret) return storedSecret;
 	let stored = getSetting('session_secret');
 	if (!stored) {
 		stored = randomBytes(32).toString('hex');
 		setSetting('session_secret', stored);
 	}
+	storedSecret = stored;
 	return stored;
 }
 
-const sign = (value: string): string => createHmac('sha256', secret()).update(value).digest('hex');
+const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
+
+/**
+ * The password is part of what is signed, so changing it logs out every
+ * existing session — the reason one usually changes a password.
+ */
+const sign = (expires: string): string =>
+	createHmac('sha256', secret())
+		.update(`${expires}:${sha256(env.LINKIFY_PASSWORD ?? '')}`)
+		.digest('hex');
 
 function safeEqual(a: string, b: string): boolean {
 	const left = Buffer.from(a);
@@ -57,9 +71,10 @@ export function createSessionToken(): string {
 
 export function verifySessionToken(token: string | undefined): boolean {
 	if (!token) return false;
-	const [expires, signature] = token.split('.');
-	if (!expires || !signature) return false;
-	if (!/^\d+$/.test(expires) || Number(expires) < Date.now() / 1000) return false;
+	const match = /^(\d{1,12})\.([0-9a-f]{64})$/.exec(token);
+	if (!match) return false;
+	const [, expires, signature] = match;
+	if (Number(expires) < Date.now() / 1000) return false;
 	return safeEqual(signature, sign(expires));
 }
 
@@ -67,8 +82,25 @@ export function checkPassword(input: string): boolean {
 	const expected = env.LINKIFY_PASSWORD;
 	if (!expected) return false;
 	// Hash both sides first so the comparison is length-independent.
-	const digest = (value: string) => createHash('sha256').update(value).digest('hex');
-	return safeEqual(digest(input), digest(expected));
+	return safeEqual(sha256(input), sha256(expected));
+}
+
+const REDIRECT_BASE = 'http://linkify.invalid';
+
+/**
+ * Turns a `redirectTo` value into a same-origin path, so it cannot be used as
+ * an open redirect. Parsing it the way a browser would is the only reliable
+ * check: `//evil.com`, `/\evil.com` and `/\t/evil.com` all leave the origin.
+ */
+export function safeRedirectTarget(value: string | null | undefined): string {
+	if (!value || !value.startsWith('/')) return '/';
+	try {
+		const url = new URL(value, REDIRECT_BASE);
+		if (url.origin !== REDIRECT_BASE) return '/';
+		return `${url.pathname}${url.search}${url.hash}`;
+	} catch {
+		return '/';
+	}
 }
 
 const attempts = new Map<string, { count: number; resetAt: number }>();

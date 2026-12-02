@@ -17,6 +17,10 @@ export function listCategories(): Category[] {
 	return rows.map(toCategory);
 }
 
+export function categoryExists(id: number): boolean {
+	return Boolean(db.prepare('SELECT 1 FROM categories WHERE id = ?').get(id));
+}
+
 export function createCategory(name: string, icon: string | null): number {
 	const { max } = db.prepare('SELECT COALESCE(MAX(sort_index), -1) AS max FROM categories').get() as {
 		max: number;
@@ -27,8 +31,10 @@ export function createCategory(name: string, icon: string | null): number {
 	return Number(result.lastInsertRowid);
 }
 
-export function updateCategory(id: number, name: string, icon: string | null): void {
-	db.prepare('UPDATE categories SET name = ?, icon = ? WHERE id = ?').run(name, icon, id);
+/** Returns false when the category no longer exists. */
+export function updateCategory(id: number, name: string, icon: string | null): boolean {
+	const result = db.prepare('UPDATE categories SET name = ?, icon = ? WHERE id = ?').run(name, icon, id);
+	return Number(result.changes) > 0;
 }
 
 /** Links of the category are kept and fall back to the "uncategorised" group. */

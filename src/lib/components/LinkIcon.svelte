@@ -1,14 +1,20 @@
 <script lang="ts">
-	import { isImageUrl, LOGO_PREFIX, type LinkView } from '$lib/types';
+	import { isIconifyId, isImageUrl, LOGO_PREFIX, type LinkView } from '$lib/types';
 
 	let { link, size = 'md' }: { link: LinkView; size?: 'sm' | 'md' } = $props();
 
 	const override = $derived(link.iconOverride?.trim() ?? '');
 	/** A logo from the vendored library, served from our own origin. */
 	const logo = $derived(override.startsWith(LOGO_PREFIX) ? override.slice(LOGO_PREFIX.length) : null);
-	/** A pasted image URL. Anything else non-empty is a legacy emoji. */
+	/** A pasted image URL. */
 	const url = $derived(!logo && !link.iconSvg && override && isImageUrl(override) ? override : null);
-	const emoji = $derived(!logo && !link.iconSvg && override && !url ? override : null);
+	/**
+	 * Anything else non-empty is a legacy emoji — except an icon id that no
+	 * longer resolves, which would otherwise show up as raw text.
+	 */
+	const emoji = $derived(
+		!logo && !link.iconSvg && override && !url && !isIconifyId(override) ? override : null
+	);
 
 	const initials = $derived(
 		link.name
@@ -28,7 +34,8 @@
 		{@html link.iconSvg.body}
 	</svg>
 {:else if emoji}
-	<span class="{box} grid place-items-center text-2xl leading-none">{emoji}</span>
+	<!-- Decorative like the images: the link is named by its title alone. -->
+	<span class="{box} grid place-items-center text-2xl leading-none" aria-hidden="true">{emoji}</span>
 {:else if url}
 	<img src={url} alt="" loading="lazy" class="{box} rounded-md object-contain" />
 {:else if link.iconHash}
@@ -41,6 +48,7 @@
 {:else}
 	<span
 		class="{box} bg-brand-100 text-brand-700 dark:bg-brand-900 dark:text-brand-200 grid place-items-center rounded-md font-semibold"
+		aria-hidden="true"
 	>
 		{initials}
 	</span>

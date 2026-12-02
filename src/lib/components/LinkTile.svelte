@@ -17,7 +17,7 @@
 		onedit: (link: LinkView) => void;
 		ondragstart?: (event: DragEvent, link: LinkView) => void;
 		ondragover?: (event: DragEvent, link: LinkView) => void;
-		ondragend?: () => void;
+		ondragend?: (event: DragEvent) => void;
 	} = $props();
 </script>
 
@@ -27,7 +27,7 @@
 	role={ui.reorderMode ? 'listitem' : undefined}
 	ondragstart={(event) => ondragstart?.(event, link)}
 	ondragover={(event) => ondragover?.(event, link)}
-	ondragend={() => ondragend?.()}
+	ondragend={(event) => ondragend?.(event)}
 >
 	<a
 		href={link.url}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import IconPicker from './IconPicker.svelte';
 	import LogoPicker from './LogoPicker.svelte';
 	import {
@@ -36,6 +37,10 @@
 		{ id: 'logo', label: 'Logo', hint: 'Das Logo des Dienstes, oder eine eigene Bild-URL.' }
 	];
 
+	const uid = $props.id();
+	const deleteFormId = `link-delete-${uid}`;
+	const refreshFormId = `link-refresh-${uid}`;
+
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let url = $state('');
 	let name = $state('');
@@ -46,8 +51,13 @@
 	let description = $state('');
 	let previewHash = $state<string | null>(null);
 	let lookingUp = $state(false);
+	let refreshing = $state(false);
 	let error = $state<string | null>(null);
 	let iconNote = $state<string | null>(null);
+	/** Two-step delete, like for tags. */
+	let confirmingDelete = $state(false);
+	/** Guards against a slow lookup overwriting the result for a newer URL. */
+	let lookupRequest = 0;
 
 	let iconMode = $state<IconMode>('auto');
 	/** Selection in "Symbol" mode. */
@@ -83,6 +93,9 @@
 			previewHash = link?.iconHash ?? null;
 			error = null;
 			iconNote = null;
+			confirmingDelete = false;
+			refreshing = false;
+			lookupRequest += 1;
 
 			const stored = link?.iconOverride?.trim() ?? '';
 			iconMode = iconModeOf(stored);
@@ -109,12 +122,17 @@
 	async function lookup() {
 		const value = url.trim();
 		if (!value) return;
+		const token = ++lookupRequest;
 		lookingUp = true;
 		iconNote = null;
 		try {
-			const response = await fetch(`/api/metadata?url=${encodeURIComponent(value)}`);
-			if (!response.ok) return;
+			// The title only fills an empty name, so skip fetching it otherwise.
+			const title = name.trim() ? '&title=0' : '';
+			const response = await fetch(`/api/metadata?url=${encodeURIComponent(value)}${title}`);
+			if (!response.ok || token !== lookupRequest) return;
 			const data = await response.json();
+			// The field may have been edited while the request was running.
+			if (token !== lookupRequest || url.trim() !== value) return;
 			url = data.url;
 			previewHash = data.iconHash;
 			// Say why there is no icon instead of just showing none.
@@ -123,35 +141,66 @@
 		} catch {
 			// Offline or unreachable host — the user can still save by hand.
 		} finally {
-			lookingUp = false;
+			if (token === lookupRequest) lookingUp = false;
 		}
 	}
+
+	/** Save and delete both close the dialog once the server agreed. */
+	const handleResult: SubmitFunction = () => async ({ result, update }) => {
+		if (result.type === 'failure') {
+			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
+			confirmingDelete = false;
+			return;
+		}
+		open = false;
+		await update({ reset: false });
+	};
+
+	/**
+	 * Reloading the icon keeps the dialog open: it is a side action in the
+	 * middle of an edit, and closing would throw that edit away.
+	 */
+	const handleRefresh: SubmitFunction = () => {
+		refreshing = true;
+		iconNote = null;
+		return async ({ result }) => {
+			refreshing = false;
+			if (result.type === 'success' || result.type === 'failure') {
+				const data = result.data as { iconHash?: string | null; error?: string } | undefined;
+				if (data?.iconHash !== undefined) previewHash = data.iconHash;
+				if (result.type === 'failure') iconNote = String(data?.error ?? 'Icon konnte nicht geladen werden.');
+				// Updates the tile behind the dialog; the dialog's own fields are
+				// only initialised on open, so the edit in progress survives.
+				await invalidateAll();
+			} else if (result.type === 'error') {
+				iconNote = 'Icon konnte nicht geladen werden.';
+			}
+		};
+	};
 </script>
 
 <dialog
 	bind:this={dialog}
 	onclose={() => (open = false)}
+	aria-labelledby="link-dialog-title-{uid}"
 	class="m-auto max-h-[90vh] w-[min(32rem,92vw)] overflow-y-auto rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<form
 		method="POST"
 		action={link ? '?/updateLink' : '?/createLink'}
-		use:enhance={() =>
-			async ({ result, update }) => {
-				if (result.type === 'failure') {
-					error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
-					return;
-				}
-				await update({ reset: true });
-				await invalidateAll();
-				open = false;
-			}}
+		use:enhance={handleResult}
 		class="flex flex-col gap-4 p-6"
 	>
+		<!-- Delete and "Icon neu laden" submit forms of their own (below). As
+		     submit buttons of this form, whichever came first in the DOM was the
+		     default button, so Enter in any field deleted the link or reloaded
+		     its icon instead of saving. -->
 		{#if link}<input type="hidden" name="id" value={link.id} />{/if}
 		<input type="hidden" name="iconOverride" value={iconOverride} />
 
-		<h2 class="text-lg font-semibold">{link ? 'Link bearbeiten' : 'Neuer Link'}</h2>
+		<h2 id="link-dialog-title-{uid}" class="text-lg font-semibold">
+			{link ? 'Link bearbeiten' : 'Neuer Link'}
+		</h2>
 
 		<label class="grid gap-1.5 text-sm">
 			<span class="font-medium">URL</span>
@@ -235,10 +284,11 @@
 						{#if link}
 							<button
 								type="submit"
-								formaction="?/refreshIcon"
-								class="mt-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+								form={refreshFormId}
+								disabled={refreshing}
+								class="mt-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
 							>
-								Icon neu laden
+								{refreshing ? 'Lädt …' : 'Icon neu laden'}
 							</button>
 						{/if}
 					{:else if iconMode === 'icon'}
@@ -352,10 +402,18 @@
 		{#if error}<p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>{/if}
 
 		<div class="mt-2 flex items-center justify-between gap-3">
-			{#if link}
+			{#if link && confirmingDelete}
 				<button
 					type="submit"
-					formaction="?/deleteLink"
+					form={deleteFormId}
+					class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+				>
+					Wirklich löschen?
+				</button>
+			{:else if link}
+				<button
+					type="button"
+					onclick={() => (confirmingDelete = true)}
 					class="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
 				>
 					Löschen
@@ -381,6 +439,15 @@
 			</div>
 		</div>
 	</form>
+
+	{#if link}
+		<form id={deleteFormId} method="POST" action="?/deleteLink" use:enhance={handleResult} hidden>
+			<input type="hidden" name="id" value={link.id} />
+		</form>
+		<form id={refreshFormId} method="POST" action="?/refreshIcon" use:enhance={handleRefresh} hidden>
+			<input type="hidden" name="id" value={link.id} />
+		</form>
+	{/if}
 </dialog>
 
 <!-- Both outside the form: their search fields must not become part of it. -->

@@ -68,6 +68,7 @@
 <dialog
 	bind:this={dialog}
 	onclose={() => (open = false)}
+	aria-label="Icon auswählen"
 	class="m-auto max-h-[80vh] w-[min(38rem,92vw)] overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<div class="flex max-h-[80vh] flex-col">

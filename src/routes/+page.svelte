@@ -22,12 +22,14 @@
 	const colors = $derived(new Map(data.tags.map((tag) => [tag.name, tag.color])));
 
 	const groups = $derived.by(() => {
-		const result: { category: CategoryView | null; links: LinkView[] }[] = data.categories.map(
-			(category) => ({
+		const result: { category: CategoryView | null; links: LinkView[] }[] = data.categories
+			.map((category) => ({
 				category,
 				links: visible.filter((link) => link.categoryId === category.id)
-			})
-		);
+			}))
+			// While searching, a category without hits is noise — and its "nothing
+			// here yet" hint would be plainly wrong.
+			.filter((group) => !ui.filtering || group.links.length);
 		const loose = visible.filter((link) => link.categoryId === null);
 		if (loose.length || (ui.reorderMode && !ui.filtering)) {
 			result.push({ category: null, links: loose });
@@ -61,12 +63,31 @@
 		return map;
 	}
 
-	async function persistOrder(categoryId: number | null, ids: number[]) {
+	/**
+	 * Calls a form action directly. The accept header makes SvelteKit answer
+	 * with the action result instead of rendering the whole page again.
+	 * Failures need no handling here: every caller reloads the data afterwards,
+	 * which puts the grid back to what the server actually saved.
+	 */
+	async function postAction(action: string, fields: Record<string, string>): Promise<void> {
 		const body = new FormData();
-		body.set('categoryId', categoryId === null ? '' : String(categoryId));
-		body.set('ids', ids.join(','));
-		await fetch('?/reorderLinks', { method: 'POST', body });
+		for (const [key, value] of Object.entries(fields)) body.set(key, value);
+		try {
+			await fetch(`?/${action}`, {
+				method: 'POST',
+				body,
+				headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
+			});
+		} catch {
+			// Offline — see above.
+		}
 	}
+
+	const persistOrder = (categoryId: number | null, ids: number[]) =>
+		postAction('reorderLinks', {
+			categoryId: categoryId === null ? '' : String(categoryId),
+			ids: ids.join(',')
+		});
 
 	function handleDragStart(event: DragEvent, link: LinkView) {
 		if (!ui.reorderMode) return;
@@ -91,23 +112,41 @@
 		working = list;
 	}
 
-	function handleDragOverTile(event: DragEvent, link: LinkView) {
+	function handleDragOverTile(link: LinkView) {
 		if (draggingId === null || link.id === draggingId) return;
-		event.preventDefault();
 		moveDragged(link.categoryId, link.id);
 	}
 
 	function handleDragOverGroup(event: DragEvent, categoryId: number | null) {
-		// Only the empty space of the grid, never the tiles inside it.
-		if (draggingId === null || event.target !== event.currentTarget) return;
+		if (draggingId === null) return;
+		// The whole grid accepts the drop, the dragged tile included: after the
+		// preview has moved it, that tile is exactly what sits under the cursor.
 		event.preventDefault();
-		moveDragged(categoryId, null);
+		if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+
+		// Empty grid space only moves a tile into another category. Within its
+		// own category the gaps between tiles would fling it to the end and back.
+		if (event.target !== event.currentTarget) return;
+		const dragged = working?.find((link) => link.id === draggingId);
+		if (dragged && dragged.categoryId !== categoryId) moveDragged(categoryId, null);
 	}
 
-	async function handleDragEnd() {
+	function handleDrop(event: DragEvent) {
+		// Without this, Firefox treats the drop as a link and navigates to it.
+		if (draggingId !== null) event.preventDefault();
+	}
+
+	async function handleDragEnd(event: DragEvent) {
 		const snapshot = working;
 		draggingId = null;
 		if (!snapshot) return;
+
+		// Esc, or a drop outside every grid: the browser reports no drop, and
+		// the previewed order must not be saved.
+		if (event.dataTransfer?.dropEffect === 'none') {
+			working = null;
+			return;
+		}
 
 		const before = orderMap(data.links);
 		const after = orderMap(snapshot);
@@ -115,9 +154,13 @@
 			([categoryId, ids]) => (before.get(categoryId) ?? []).join() !== ids.join()
 		);
 
-		for (const [categoryId, ids] of changed) await persistOrder(categoryId, ids);
-		if (changed.length) await invalidateAll();
-		working = null;
+		try {
+			for (const [categoryId, ids] of changed) await persistOrder(categoryId, ids);
+			// Also after a failure, so the grid snaps back to what was saved.
+			if (changed.length) await invalidateAll();
+		} finally {
+			working = null;
+		}
 	}
 
 	/** Keyboard-reachable alternative to dragging. */
@@ -140,9 +183,7 @@
 		if (index === -1 || target < 0 || target >= ids.length) return;
 
 		[ids[index], ids[target]] = [ids[target], ids[index]];
-		const body = new FormData();
-		body.set('ids', ids.join(','));
-		await fetch('?/reorderCategories', { method: 'POST', body });
+		await postAction('reorderCategories', { ids: ids.join(',') });
 		await invalidateAll();
 	}
 </script>
@@ -176,8 +217,11 @@
 	{/if}
 
 	{#if frequent.length}
-		<section class="mb-8">
-			<h2 class="mb-3 text-xs font-semibold tracking-wider text-slate-500 uppercase">
+		<section class="mb-8" aria-labelledby="group-frequent">
+			<h2
+				id="group-frequent"
+				class="mb-3 text-xs font-semibold tracking-wider text-slate-500 uppercase"
+			>
 				Häufig benutzt
 			</h2>
 			<div class="tile-grid">
@@ -189,9 +233,9 @@
 	{/if}
 
 	{#each groups as group (group.category?.id ?? 0)}
-		<section class="mb-8">
+		<section class="mb-8" aria-labelledby="group-{group.category?.id ?? 'none'}">
 			<div class="group/cat mb-3 flex items-center gap-1">
-				<h2 class="flex items-center gap-2 text-sm font-semibold">
+				<h2 id="group-{group.category?.id ?? 'none'}" class="flex items-center gap-2 text-sm font-semibold">
 					{#if group.category}
 						<CategoryIcon
 							markup={group.category.iconSvg}
@@ -254,6 +298,7 @@
 					: ''}"
 				role="list"
 				ondragover={(event) => handleDragOverGroup(event, group.category?.id ?? null)}
+				ondrop={handleDrop}
 			>
 				{#each group.links as link (link.id)}
 					<div class="group/tile relative h-full">
@@ -262,7 +307,7 @@
 							{colors}
 							onedit={(entry) => ui.openLinkDialog(entry)}
 							ondragstart={handleDragStart}
-							ondragover={handleDragOverTile}
+							ondragover={(_, entry) => handleDragOverTile(entry)}
 							ondragend={handleDragEnd}
 						/>
 						{#if ui.reorderMode}
@@ -309,7 +354,13 @@
 			</button>
 		</div>
 	{:else if !visible.length}
-		<p class="py-10 text-center text-slate-500">Keine Treffer für „{ui.query}“.</p>
+		<p class="py-10 text-center text-slate-500">
+			{#if ui.query.trim()}
+				Keine Treffer für „{ui.query.trim()}“.
+			{:else}
+				Kein Link hat alle gewählten Tags.
+			{/if}
+		</p>
 	{/if}
 </main>
 

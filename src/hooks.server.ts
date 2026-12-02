@@ -1,4 +1,4 @@
-import { redirect, type Handle } from '@sveltejs/kit';
+import { json, redirect, type Handle } from '@sveltejs/kit';
 import { authEnabled, SESSION_COOKIE, verifySessionToken } from '$lib/server/auth';
 // Imported here so the TLS setting is applied at boot rather than on the first
 // favicon lookup, and so the warning shows up in the startup log.
@@ -17,19 +17,23 @@ if (!authEnabled()) {
 
 const PUBLIC_PATHS = ['/login', '/health'];
 
+const matches = (pathname: string, path: string): boolean =>
+	pathname === path || pathname.startsWith(`${path}/`);
+
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.authed = !authEnabled() || verifySessionToken(event.cookies.get(SESSION_COOKIE));
 
-	const isPublic = PUBLIC_PATHS.some(
-		(path) => event.url.pathname === path || event.url.pathname.startsWith(`${path}/`)
-	);
+	const { pathname } = event.url;
+	const isPublic = PUBLIC_PATHS.some((path) => matches(pathname, path));
 
 	if (!event.locals.authed && !isPublic) {
 		// Every route, including the mutating form actions, is behind this check.
-		if (event.request.method !== 'GET') {
-			return new Response('Unauthorized', { status: 401 });
+		// The JSON endpoints are called by fetch, where a redirect to an HTML
+		// login page would only surface as a confusing parse error.
+		if (event.request.method !== 'GET' || matches(pathname, '/api')) {
+			return json({ error: 'Unauthorized' }, { status: 401 });
 		}
-		const target = event.url.pathname + event.url.search;
+		const target = pathname + event.url.search;
 		redirect(303, `/login?redirectTo=${encodeURIComponent(target)}`);
 	}
 

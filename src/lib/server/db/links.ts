@@ -49,6 +49,10 @@ export function getLink(id: number): Link | undefined {
 	return toLink(row, tagsByLink().get(row.id) ?? []);
 }
 
+export function linkExists(id: number): boolean {
+	return Boolean(db.prepare('SELECT 1 FROM links WHERE id = ?').get(id));
+}
+
 export type LinkInput = {
 	name: string;
 	url: string;

@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import { randomTagColor, TAG_COLORS, type Tag } from '$lib/types';
 
 	let { open = $bindable(), tags }: { open: boolean; tags: Tag[] } = $props();
+	const uid = $props.id();
 
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let error = $state<string | null>(null);
@@ -29,7 +30,7 @@
 	});
 
 	/** Shared by every row form; keeps the dialog open so more edits can follow. */
-	const submit = () => async ({ result, update }: { result: { type: string; data?: Record<string, unknown> }; update: (options?: { reset?: boolean }) => Promise<void> }) => {
+	const submit: SubmitFunction = () => async ({ result, update }) => {
 		if (result.type === 'failure') {
 			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
 			return;
@@ -37,8 +38,8 @@
 		error = null;
 		palette = null;
 		confirming = null;
+		// `update` re-runs the page load, so the list shows what was saved.
 		await update({ reset: false });
-		await invalidateAll();
 	};
 
 	/** Picking a colour saves the row straight away. */
@@ -54,12 +55,13 @@
 <dialog
 	bind:this={dialog}
 	onclose={() => (open = false)}
+	aria-labelledby="tag-dialog-title-{uid}"
 	class="m-auto max-h-[85vh] w-[min(34rem,92vw)] overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<div class="flex max-h-[85vh] flex-col">
 		<div class="flex items-center justify-between gap-3 border-b border-slate-200 p-6 dark:border-slate-800">
 			<div>
-				<h2 class="text-lg font-semibold">Tags verwalten</h2>
+				<h2 id="tag-dialog-title-{uid}" class="text-lg font-semibold">Tags verwalten</h2>
 				<p class="mt-0.5 text-xs text-slate-500">
 					Neue Tags bekommen automatisch eine zufällige Farbe.
 				</p>
@@ -113,9 +115,11 @@
 							</button>
 
 							{#if confirming === tag.id}
+								<!-- formnovalidate: an emptied name field must not block the delete. -->
 								<button
 									type="submit"
 									formaction="?/deleteTag"
+									formnovalidate
 									class="shrink-0 rounded-lg bg-red-600 px-2.5 py-1.5 text-sm font-medium text-white hover:bg-red-700"
 								>
 									Wirklich?
@@ -170,8 +174,7 @@
 						newName = '';
 						// A fresh random colour for the next one.
 						newColor = randomTagColor();
-						await update({ reset: true });
-						await invalidateAll();
+						await update({ reset: false });
 					}}
 				class="mt-6 flex items-center gap-2 border-t border-slate-200 pt-6 dark:border-slate-800"
 			>

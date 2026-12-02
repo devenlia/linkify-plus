@@ -5,18 +5,13 @@ import {
 	checkPassword,
 	cookieOptions,
 	createSessionToken,
+	safeRedirectTarget,
 	SESSION_COOKIE
 } from '$lib/server/auth';
 import type { Actions, PageServerLoad } from './$types';
 
-/** Only same-origin paths, so `redirectTo` cannot be used as an open redirect. */
-function safeTarget(value: string | null): string {
-	if (!value || !value.startsWith('/') || value.startsWith('//')) return '/';
-	return value;
-}
-
 export const load: PageServerLoad = ({ locals, url }) => {
-	if (locals.authed) redirect(303, safeTarget(url.searchParams.get('redirectTo')));
+	if (locals.authed) redirect(303, safeRedirectTarget(url.searchParams.get('redirectTo')));
 	return {};
 };
 
@@ -37,6 +32,6 @@ export const actions: Actions = {
 		}
 
 		cookies.set(SESSION_COOKIE, createSessionToken(), cookieOptions(url));
-		redirect(303, safeTarget(url.searchParams.get('redirectTo')));
+		redirect(303, safeRedirectTarget(url.searchParams.get('redirectTo')));
 	}
 };

@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import {
+	categoryExists,
 	createCategory,
 	deleteCategory,
 	listCategories,
@@ -10,6 +11,7 @@ import {
 	createLink,
 	deleteLink,
 	getLink,
+	linkExists,
 	listLinks,
 	reorderLinks,
 	setLinkIcon,
@@ -19,6 +21,7 @@ import {
 import {
 	createTag,
 	deleteTag,
+	getTag,
 	listTags,
 	parseTagInput,
 	tagNameTaken,
@@ -26,8 +29,8 @@ import {
 } from '$lib/server/db/tags';
 import { normalizeUrl, resolveSite } from '$lib/server/favicon';
 import { getIcon } from '$lib/server/icons';
-import { LOGO_PREFIX, logoName } from '$lib/server/logos';
-import { faviconErrorMessage, randomTagColor } from '$lib/types';
+import { logoName } from '$lib/server/logos';
+import { faviconErrorMessage, LOGO_PREFIX, randomTagColor } from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
@@ -65,10 +68,10 @@ function iconOverrideOf(data: FormData): string | null {
 	return value;
 }
 
-/** Only accepts a full hex colour; anything else falls back to the palette. */
-function colorOf(data: FormData): string {
+/** Only accepts a full hex colour; anything else gets `fallback`. */
+function colorOf(data: FormData, fallback: string): string {
 	const raw = text(data, 'color');
-	return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : randomTagColor();
+	return /^#[0-9a-f]{6}$/i.test(raw) ? raw.toLowerCase() : fallback;
 }
 
 function tagName(data: FormData): string {
@@ -76,10 +79,12 @@ function tagName(data: FormData): string {
 }
 
 function parseIdList(value: string): number[] {
-	return value
+	const ids = value
 		.split(',')
 		.map((part) => Number(part.trim()))
 		.filter((id) => Number.isInteger(id) && id > 0);
+	// A duplicate would give one row two positions; the last one would win.
+	return [...new Set(ids)];
 }
 
 /** Reads the shared link form, resolving URL, name fallback and icon. */
@@ -89,16 +94,22 @@ async function readLinkForm(
 	const url = normalizeUrl(text(data, 'url'));
 	if (!url) return { error: 'Bitte eine gültige URL angeben.' };
 
-	// Cached per origin, so this is a no-op for a second link to the same host.
-	const site = await resolveSite(url);
+	const typedName = text(data, 'name');
+	// Cached per origin, so this is a no-op for a second link to the same host
+	// — unless the name is empty and the page title has to stand in for it.
+	const site = await resolveSite(url, { title: !typedName });
 
-	const name = text(data, 'name') || site.title || new URL(url).hostname;
+	const name = typedName || site.title || new URL(url).hostname;
+
+	// The category may have been deleted in another tab while the dialog was
+	// open. Saving the link without it beats failing on the foreign key.
+	const categoryId = optionalNumber(data, 'categoryId');
 
 	return {
 		input: {
 			name: name.slice(0, 120),
 			url,
-			categoryId: optionalNumber(data, 'categoryId'),
+			categoryId: categoryId && categoryExists(categoryId) ? categoryId : null,
 			description: text(data, 'description').slice(0, 300) || null,
 			iconOverride: iconOverrideOf(data),
 			tags: parseTagInput(text(data, 'tags'))
@@ -106,6 +117,8 @@ async function readLinkForm(
 		iconId: site.iconId
 	};
 }
+
+const LINK_GONE = 'Den Link gibt es nicht mehr. Bitte die Seite neu laden.';
 
 export const actions: Actions = {
 	createLink: async ({ request }) => {
@@ -121,6 +134,8 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const id = requireId(data);
 		if (!id) return fail(400, { error: 'Unbekannter Link.' });
+		// Deleted in another tab: writing its tags would violate the foreign key.
+		if (!linkExists(id)) return fail(404, { error: LINK_GONE });
 
 		const parsed = await readLinkForm(data);
 		if ('error' in parsed) return fail(400, { error: parsed.error });
@@ -140,13 +155,16 @@ export const actions: Actions = {
 	refreshIcon: async ({ request }) => {
 		const id = requireId(await request.formData());
 		const link = id ? getLink(id) : undefined;
-		if (!link) return fail(400, { error: 'Unbekannter Link.' });
+		if (!link) return fail(404, { error: LINK_GONE });
 
-		const site = await resolveSite(link.url, { force: true });
+		const site = await resolveSite(link.url, { force: true, title: false });
 		setLinkIcon(link.id, site.iconId);
 
-		if (site.error) return fail(422, { error: faviconErrorMessage(site.error) });
-		return { success: true };
+		if (site.error) {
+			return fail(422, { error: faviconErrorMessage(site.error), iconHash: site.iconHash });
+		}
+		// The dialog stays open, so it needs the new icon to show it.
+		return { success: true, iconHash: site.iconHash };
 	},
 
 	createCategory: async ({ request }) => {
@@ -162,7 +180,9 @@ export const actions: Actions = {
 		const id = requireId(data);
 		const name = text(data, 'name');
 		if (!id || !name) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		updateCategory(id, name.slice(0, 60), text(data, 'icon').slice(0, 64) || null);
+		if (!updateCategory(id, name.slice(0, 60), text(data, 'icon').slice(0, 64) || null)) {
+			return fail(404, { error: 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu laden.' });
+		}
 		return { success: true };
 	},
 
@@ -178,8 +198,9 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const name = tagName(data);
 		if (!name) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		if (!createTag(name, colorOf(data))) {
-			return fail(400, { error: 'Tag konnte nicht angelegt werden.' });
+		// Tag names are unique regardless of case; never touch the existing one.
+		if (!createTag(name, colorOf(data, randomTagColor()))) {
+			return fail(409, { error: `Den Tag „${name}“ gibt es schon.` });
 		}
 		return { success: true };
 	},
@@ -189,9 +210,12 @@ export const actions: Actions = {
 		const id = requireId(data);
 		const name = tagName(data);
 		if (!id || !name) return fail(400, { error: 'Bitte einen Namen angeben.' });
+		const tag = getTag(id);
+		if (!tag) return fail(404, { error: 'Den Tag gibt es nicht mehr. Bitte die Seite neu laden.' });
 		// Tag names are NOCASE unique, so this would violate the index.
 		if (tagNameTaken(name, id)) return fail(409, { error: `Den Tag „${name}“ gibt es schon.` });
-		updateTag(id, name, colorOf(data));
+		// A rename without a valid colour keeps the colour it had.
+		updateTag(id, name, colorOf(data, tag.color));
 		return { success: true };
 	},
 
@@ -207,7 +231,11 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const ids = parseIdList(text(data, 'ids'));
 		if (!ids.length) return fail(400, { error: 'Keine Reihenfolge übermittelt.' });
-		reorderLinks(optionalNumber(data, 'categoryId'), ids);
+		const categoryId = optionalNumber(data, 'categoryId');
+		if (categoryId !== null && !categoryExists(categoryId)) {
+			return fail(404, { error: 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu laden.' });
+		}
+		reorderLinks(categoryId, ids);
 		return { success: true };
 	},
 

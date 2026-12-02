@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { IconMarkup } from '$lib/types';
+	import { isIconifyId, type IconMarkup } from '$lib/types';
 
 	let {
 		markup,
@@ -16,6 +16,7 @@
 {#if markup}
 	<!-- The body carries its own fill/stroke, so it inherits currentColor. -->
 	<svg viewBox={markup.viewBox} class="{size} shrink-0" aria-hidden="true">{@html markup.body}</svg>
-{:else if fallback}
+<!-- An icon id that no longer resolves would otherwise show up as raw text. -->
+{:else if fallback && !isIconifyId(fallback)}
 	<span class="leading-none" aria-hidden="true">{fallback}</span>
 {/if}

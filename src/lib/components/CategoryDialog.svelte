@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import type { SubmitFunction } from '@sveltejs/kit';
 	import CategoryIcon from './CategoryIcon.svelte';
 	import IconPicker from './IconPicker.svelte';
 	import type { CategoryView, IconMarkup } from '$lib/types';
@@ -10,8 +10,13 @@
 		category
 	}: { open: boolean; category: CategoryView | null } = $props();
 
+	const uid = $props.id();
+	const deleteFormId = `category-delete-${uid}`;
+
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let error = $state<string | null>(null);
+	/** Two-step delete, like for tags. */
+	let confirmingDelete = $state(false);
 	let nameInput = $state<HTMLInputElement | null>(null);
 	// Controlled, for the same reason as the fields in the link dialog: the
 	// dialog element survives, so an abandoned rename would come back.
@@ -25,6 +30,7 @@
 		if (!dialog) return;
 		if (open && !dialog.open) {
 			error = null;
+			confirmingDelete = false;
 			name = category?.name ?? '';
 			icon = category?.icon ?? '';
 			iconSvg = category?.iconSvg ?? null;
@@ -34,32 +40,35 @@
 			dialog.close();
 		}
 	});
+
+	/** Shared by the save and the delete form: both close the dialog on success. */
+	const handleResult: SubmitFunction = () => async ({ result, update }) => {
+		if (result.type === 'failure') {
+			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
+			confirmingDelete = false;
+			return;
+		}
+		open = false;
+		await update({ reset: false });
+	};
 </script>
 
 <dialog
 	bind:this={dialog}
 	onclose={() => (open = false)}
+	aria-labelledby="category-dialog-title-{uid}"
 	class="m-auto max-h-[90vh] w-[min(26rem,92vw)] overflow-y-auto rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<form
 		method="POST"
 		action={category ? '?/updateCategory' : '?/createCategory'}
-		use:enhance={() =>
-			async ({ result, update }) => {
-				if (result.type === 'failure') {
-					error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
-					return;
-				}
-				await update({ reset: true });
-				await invalidateAll();
-				open = false;
-			}}
+		use:enhance={handleResult}
 		class="flex flex-col gap-4 p-6"
 	>
 		{#if category}<input type="hidden" name="id" value={category.id} />{/if}
 		<input type="hidden" name="icon" value={icon} />
 
-		<h2 class="text-lg font-semibold">
+		<h2 id="category-dialog-title-{uid}" class="text-lg font-semibold">
 			{category ? 'Kategorie bearbeiten' : 'Neue Kategorie'}
 		</h2>
 
@@ -100,10 +109,21 @@
 		{#if error}<p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>{/if}
 
 		<div class="mt-2 flex items-center justify-between gap-3">
-			{#if category}
+			<!-- The delete button belongs to its own form below. As a submit button
+			     of this form it came first in the DOM, which made it the default
+			     button: Enter in the name field deleted the category. -->
+			{#if category && confirmingDelete}
 				<button
 					type="submit"
-					formaction="?/deleteCategory"
+					form={deleteFormId}
+					class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+				>
+					Wirklich löschen?
+				</button>
+			{:else if category}
+				<button
+					type="button"
+					onclick={() => (confirmingDelete = true)}
 					class="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
 					title="Die Links bleiben erhalten und rutschen nach „Ohne Kategorie“."
 				>
@@ -130,6 +150,12 @@
 			</div>
 		</div>
 	</form>
+
+	{#if category}
+		<form id={deleteFormId} method="POST" action="?/deleteCategory" use:enhance={handleResult} hidden>
+			<input type="hidden" name="id" value={category.id} />
+		</form>
+	{/if}
 </dialog>
 
 <!-- Outside the form on purpose: its search field must not become part of the

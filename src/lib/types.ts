@@ -24,11 +24,15 @@ export type IconMode = 'auto' | 'icon' | 'logo';
 export const LOGO_PREFIX = 'logo:';
 const ICONIFY_ID = /^[a-z0-9-]+:[a-z0-9-]+$/;
 
+/** True for an icon-library reference such as `lucide:server`. */
+export const isIconifyId = (value: string | null | undefined): boolean =>
+	Boolean(value && !value.startsWith(LOGO_PREFIX) && ICONIFY_ID.test(value.trim()));
+
 export function iconModeOf(iconOverride: string | null | undefined): IconMode {
 	const value = iconOverride?.trim();
 	if (!value) return 'auto';
 	if (value.startsWith(LOGO_PREFIX)) return 'logo';
-	if (ICONIFY_ID.test(value)) return 'icon';
+	if (isIconifyId(value)) return 'icon';
 	// A pasted image URL or a legacy emoji — both live under the logo mode's
 	// free field.
 	return 'logo';
@@ -44,7 +48,10 @@ export type Link = {
 	description: string | null;
 	/** Content hash of the cached favicon; resolves to `/icons/<hash>`. */
 	iconHash: string | null;
-	/** Emoji or image URL set by hand; wins over the fetched favicon. */
+	/**
+	 * Set by hand and wins over the fetched favicon: an icon-library id, a
+	 * `logo:<name>` reference, an image URL or a legacy emoji.
+	 */
 	iconOverride: string | null;
 	sortIndex: number;
 	clickCount: number;
@@ -87,7 +94,10 @@ export const TAG_COLORS = [
 export const randomTagColor = (): string =>
 	TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)];
 
-/** Falls back to the first palette entry so a NULL colour never breaks styling. */
+/**
+ * Falls back to a fixed palette entry so a NULL colour never breaks styling.
+ * Deliberately not random: the fallback has to look the same on every render.
+ */
 export const tagColor = (color: string | null | undefined): string => color || TAG_COLORS[8];
 
 export const UNCATEGORIZED = 0;
