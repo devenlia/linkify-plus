@@ -1,0 +1,17 @@
+/**
+ * Starts the production build for the Playwright tests, against a database
+ * that is thrown away on every start so runs never depend on each other.
+ *
+ *   pnpm build && node scripts/e2e-server.mjs
+ *
+ * Playwright starts this itself (see playwright.config.ts).
+ */
+import { mkdirSync, rmSync } from 'node:fs';
+
+const dir = new URL('../.e2e/db/', import.meta.url);
+rmSync(dir, { recursive: true, force: true });
+mkdirSync(dir, { recursive: true });
+
+process.env.LINKIFY_DB = new URL('linkify.db', dir).pathname;
+
+await import('../build/index.js');

@@ -30,3 +30,6 @@ vite.config.ts.timestamp-*
 
 # IDE
 .idea
+
+# Tests
+/.e2e

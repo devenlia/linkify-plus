@@ -1,0 +1,288 @@
+import type { RequestEvent } from '@sveltejs/kit';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { actions, load } from './+page.server';
+import { categoryExists, createCategory, listCategories } from '$lib/server/db/categories';
+import { createLink, getLink, listLinks } from '$lib/server/db/links';
+import { createTag, getTag, listTags } from '$lib/server/db/tags';
+import {
+	html,
+	image,
+	isFailure,
+	mockFetch,
+	networkError,
+	PNG,
+	postRequest,
+	resetDb,
+	type Failure
+} from '../test/helpers';
+
+type ActionName = keyof typeof actions;
+
+/** Calls a form action the way SvelteKit would for a POST to `?/<name>`. */
+async function act(name: ActionName, fields: Record<string, string>) {
+	const request = postRequest(`http://links.lan/?/${name}`, fields);
+	const action = actions[name] as (event: RequestEvent) => unknown;
+	return action({ request } as RequestEvent);
+}
+
+async function fails(name: ActionName, fields: Record<string, string>): Promise<Failure> {
+	const result = await act(name, fields);
+	if (!isFailure(result)) throw new Error(`Expected ${name} to fail, got ${JSON.stringify(result)}`);
+	return result;
+}
+
+const linkInput = (overrides: Partial<Parameters<typeof createLink>[0]> = {}) => ({
+	name: 'Grafana',
+	url: 'https://grafana.lan/',
+	categoryId: null,
+	description: null,
+	iconOverride: null,
+	tags: [],
+	...overrides
+});
+
+beforeEach(() => {
+	resetDb();
+	// No test may reach the network; every host is unreachable unless mocked.
+	mockFetch({});
+});
+
+describe('load', () => {
+	it('resolves library icons on the server', async () => {
+		createCategory('Servers', 'lucide:server');
+		createLink(linkInput({ iconOverride: 'lucide:database' }));
+		createTag('ops', '#ef4444');
+
+		const data = (await load({} as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
+		expect(data.categories[0].iconSvg?.id).toBe('lucide:server');
+		expect(data.links[0].iconSvg?.id).toBe('lucide:database');
+		expect(data.tags).toHaveLength(1);
+	});
+});
+
+describe('createLink', () => {
+	it('refuses an invalid URL', async () => {
+		expect((await fails('createLink', { url: 'ftp://files.lan' })).status).toBe(400);
+		expect(listLinks()).toEqual([]);
+	});
+
+	it('normalises the URL and falls back to the hostname for the name', async () => {
+		mockFetch({ 'https://grafana.lan/': networkError('ENOTFOUND') });
+		await act('createLink', { url: 'grafana.lan', name: '' });
+		expect(listLinks()[0]).toMatchObject({ url: 'https://grafana.lan/', name: 'grafana.lan' });
+	});
+
+	it('takes the page title when no name is given', async () => {
+		mockFetch({
+			'https://grafana.lan/': html('<title>Grafana</title><link rel="icon" href="/fav.png">'),
+			'https://grafana.lan/fav.png': image(PNG)
+		});
+		await act('createLink', { url: 'https://grafana.lan/' });
+		const [link] = listLinks();
+		expect(link.name).toBe('Grafana');
+		expect(link.iconHash).toMatch(/^[0-9a-f]{32}$/);
+	});
+
+	it('does not fetch the page for a title it does not need', async () => {
+		mockFetch({
+			'https://grafana.lan/': html('<link rel="icon" href="/fav.png">'),
+			'https://grafana.lan/fav.png': image(PNG)
+		});
+		await act('createLink', { url: 'https://grafana.lan/', name: 'One' });
+
+		const { urls } = mockFetch({});
+		await act('createLink', { url: 'https://grafana.lan/other', name: 'Two' });
+		expect(urls()).toEqual([]);
+		expect(listLinks()[1].iconHash).toBe(listLinks()[0].iconHash);
+	});
+
+	it('saves into "no category" when the category was deleted meanwhile', async () => {
+		// Used to fail on the foreign key with a 500.
+		await act('createLink', { url: 'https://a.lan', name: 'A', categoryId: '999' });
+		expect(listLinks()[0].categoryId).toBeNull();
+	});
+
+	it('drops logo references to logos that are not bundled', async () => {
+		await act('createLink', { url: 'https://a.lan', name: 'A', iconOverride: 'logo:../../secret' });
+		await act('createLink', { url: 'https://b.lan', name: 'B', iconOverride: 'logo:jellyfin' });
+		expect(listLinks().map((link) => link.iconOverride)).toEqual([null, 'logo:jellyfin']);
+	});
+
+	it('only attaches tags that exist', async () => {
+		createTag('Media', '#ef4444');
+		await act('createLink', { url: 'https://a.lan', name: 'A', tags: 'media, invented' });
+		expect(listLinks()[0].tags).toEqual(['Media']);
+		expect(listTags()).toHaveLength(1);
+	});
+});
+
+describe('updateLink', () => {
+	it('updates every field', async () => {
+		const category = createCategory('Media', null);
+		const id = createLink(linkInput());
+		await act('updateLink', {
+			id: String(id),
+			url: 'https://jellyfin.lan',
+			name: 'Jellyfin',
+			categoryId: String(category),
+			description: 'Filme',
+			iconOverride: 'logo:jellyfin'
+		});
+		expect(getLink(id)).toMatchObject({
+			url: 'https://jellyfin.lan/',
+			name: 'Jellyfin',
+			categoryId: category,
+			description: 'Filme',
+			iconOverride: 'logo:jellyfin'
+		});
+	});
+
+	it('reports a link deleted in another tab instead of crashing', async () => {
+		// Used to throw a FOREIGN KEY error while writing the tags.
+		createTag('ops', '#ef4444');
+		const failure = await fails('updateLink', {
+			id: '4711',
+			url: 'https://a.lan',
+			name: 'A',
+			tags: 'ops'
+		});
+		expect(failure.status).toBe(404);
+	});
+
+	it('refuses a missing id', async () => {
+		expect((await fails('updateLink', { url: 'https://a.lan' })).status).toBe(400);
+	});
+});
+
+describe('deleteLink', () => {
+	it('deletes the link', async () => {
+		const id = createLink(linkInput());
+		await act('deleteLink', { id: String(id) });
+		expect(getLink(id)).toBeUndefined();
+	});
+});
+
+describe('refreshIcon', () => {
+	it('returns the new icon so the open dialog can show it', async () => {
+		const id = createLink(linkInput());
+		mockFetch({
+			'https://grafana.lan/': html('<link rel="icon" href="/fav.png">'),
+			'https://grafana.lan/fav.png': image(PNG)
+		});
+		const result = (await act('refreshIcon', { id: String(id) })) as { iconHash: string };
+		expect(result.iconHash).toMatch(/^[0-9a-f]{32}$/);
+		expect(getLink(id)?.iconHash).toBe(result.iconHash);
+	});
+
+	it('explains a failure', async () => {
+		const id = createLink(linkInput());
+		mockFetch({ 'https://grafana.lan/': networkError('ENOTFOUND') });
+		const failure = await fails('refreshIcon', { id: String(id) });
+		expect(failure.status).toBe(422);
+		expect(failure.data.error).toMatch(/Hostname/);
+	});
+
+	it('reports an unknown link', async () => {
+		expect((await fails('refreshIcon', { id: '4711' })).status).toBe(404);
+	});
+});
+
+describe('categories', () => {
+	it('are created, renamed and deleted', async () => {
+		await act('createCategory', { name: '  Media  ', icon: 'lucide:film' });
+		const [category] = listCategories();
+		expect(category).toMatchObject({ name: 'Media', icon: 'lucide:film' });
+
+		await act('updateCategory', { id: String(category.id), name: 'Filme', icon: '' });
+		expect(listCategories()[0]).toMatchObject({ id: category.id, name: 'Filme', icon: null });
+
+		await act('deleteCategory', { id: String(category.id) });
+		expect(categoryExists(category.id)).toBe(false);
+	});
+
+	it('need a name', async () => {
+		expect((await fails('createCategory', { name: '   ' })).status).toBe(400);
+	});
+
+	it('report a rename of a category that is gone', async () => {
+		expect((await fails('updateCategory', { id: '4711', name: 'Ghost' })).status).toBe(404);
+	});
+
+	it('leave their links in place when deleted', async () => {
+		const category = createCategory('Media', null);
+		const id = createLink(linkInput({ categoryId: category }));
+		await act('deleteCategory', { id: String(category) });
+		expect(getLink(id)?.categoryId).toBeNull();
+	});
+});
+
+describe('tags', () => {
+	it('are created with the chosen colour', async () => {
+		await act('createTag', { name: ' Home   Lab ', color: '#22C55E' });
+		expect(listTags()).toEqual([{ id: expect.any(Number), name: 'Home Lab', color: '#22c55e' }]);
+	});
+
+	it('refuse a duplicate name instead of recolouring the existing tag', async () => {
+		const tag = createTag('Media', '#ef4444')!;
+		const failure = await fails('createTag', { name: 'media', color: '#3b82f6' });
+		expect(failure.status).toBe(409);
+		expect(getTag(tag.id)).toMatchObject({ name: 'Media', color: '#ef4444' });
+	});
+
+	it('keep their colour when renamed without one', async () => {
+		const tag = createTag('ops', '#ef4444')!;
+		await act('updateTag', { id: String(tag.id), name: 'Ops' });
+		expect(getTag(tag.id)).toMatchObject({ name: 'Ops', color: '#ef4444' });
+	});
+
+	it('cannot be renamed onto another tag', async () => {
+		createTag('Media', '#ef4444');
+		const tag = createTag('Music', '#3b82f6')!;
+		expect((await fails('updateTag', { id: String(tag.id), name: 'MEDIA' })).status).toBe(409);
+	});
+
+	it('report a tag that is gone', async () => {
+		expect((await fails('updateTag', { id: '4711', name: 'x', color: '#ef4444' })).status).toBe(
+			404
+		);
+	});
+
+	it('are deleted', async () => {
+		const tag = createTag('ops', '#ef4444')!;
+		await act('deleteTag', { id: String(tag.id) });
+		expect(listTags()).toEqual([]);
+	});
+});
+
+describe('reordering', () => {
+	it('moves links within and across categories', async () => {
+		const a = createCategory('A', null);
+		const b = createCategory('B', null);
+		const x = createLink(linkInput({ name: 'x', categoryId: a }));
+		const y = createLink(linkInput({ name: 'y', categoryId: b }));
+
+		await act('reorderLinks', { categoryId: String(b), ids: `${x}, ${y}, ${x}` });
+		expect(getLink(x)).toMatchObject({ categoryId: b, sortIndex: 0 });
+		expect(getLink(y)).toMatchObject({ categoryId: b, sortIndex: 1 });
+
+		await act('reorderLinks', { categoryId: '', ids: String(y) });
+		expect(getLink(y)?.categoryId).toBeNull();
+	});
+
+	it('refuses a category that is gone', async () => {
+		const x = createLink(linkInput());
+		expect((await fails('reorderLinks', { categoryId: '4711', ids: String(x) })).status).toBe(404);
+	});
+
+	it('refuses an empty order', async () => {
+		expect((await fails('reorderLinks', { ids: 'a,b' })).status).toBe(400);
+		expect((await fails('reorderCategories', { ids: '' })).status).toBe(400);
+	});
+
+	it('reorders categories', async () => {
+		const a = createCategory('A', null);
+		const b = createCategory('B', null);
+		await act('reorderCategories', { ids: `${b},${a}` });
+		expect(listCategories().map((category) => category.name)).toEqual(['B', 'A']);
+	});
+});

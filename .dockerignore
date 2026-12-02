@@ -11,6 +11,8 @@ data
 .env.*
 !.env.example
 .DS_Store
+.e2e
+tests
 .idea
 .vscode
 CLAUDE.md

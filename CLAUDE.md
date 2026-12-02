@@ -7,12 +7,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```sh
 pnpm install
 LINKIFY_PASSWORD=dev pnpm dev    # http://localhost:5173, DB at ./data/linkify.db
-pnpm check                       # svelte-check + tsc — the only automated verification in the repo
+pnpm check                       # svelte-check + tsc
+pnpm test                        # Vitest: server, DB, actions, routes (in-memory DB, mocked fetch)
+pnpm test:e2e                    # vite build, then Playwright against the build (Chromium)
+pnpm exec vitest run src/lib/server/favicon.test.ts   # a single Vitest file
+pnpm exec playwright test categories                  # a single E2E file (needs a fresh build)
 pnpm build && pnpm start         # adapter-node build into build/, then run it
 docker compose up -d --build     # needs LINKIFY_PASSWORD and ORIGIN in .env
 ```
 
-There is **no test suite and no test runner**. `pnpm check` plus running the app is the full verification loop; don't invent a `pnpm test`.
+CI runs `check`, `test`, `build` and the Playwright suite; a fix should come with a test that fails without it.
 
 **Node 24+ is mandatory** (`engine-strict=true`). The app uses the built-in `node:sqlite`, which is the reason the project has zero runtime dependencies and the Docker image needs no compiler.
 
@@ -30,6 +34,10 @@ SvelteKit 2 / Svelte 5 (runes forced on in `vite.config.ts`) with a single SQLit
 ### Favicons are the non-obvious part
 
 `src/lib/server/favicon.ts` fetches the page, parses `<link rel=icon>` candidates (Apple touch > SVG > largest raster), sniffs the bytes rather than trusting `content-type`, and stores the blob in the `icons` table keyed by **origin** — a second link to the same host costs no request. Blobs are served from `/icons/[hash]` with an immutable one-year cache because the path is a content hash. `links.ts` `SELECT` deliberately never touches `icons.data`; the blob leaves only through that route.
+
+The page title is per URL, not per origin, so it is never cached: `resolveSite` fetches the page again for a known origin unless called with `{ title: false }` (the link form does that when a name was typed). A forced reload that fails keeps the icon the origin already had. Relative icon paths resolve against the URL the page was *redirected to*, and `mask-icon` is ignored (it is a monochrome silhouette).
+
+`/icons/[hash]` serves third-party bytes from our origin, so it sends `Content-Security-Policy: default-src 'none'; sandbox` and `nosniff` — an SVG favicon could otherwise run script when opened directly. Keep those headers.
 
 **Failures are cached too.** A failed lookup writes a `FailureCode` (see `$lib/types.ts`, which also owns the German user-facing messages) and is remembered for 24h. Two things bypass that: `{ force: true }` from the "Icon neu laden" action, and a `cert` failure once `LINKIFY_INSECURE_TLS=1` is on. `LINKIFY_INSECURE_TLS` sets `NODE_TLS_REJECT_UNAUTHORIZED=0` process-wide at import time via `hooks.server.ts`.
 
@@ -55,16 +63,20 @@ A link's icon comes from one of three modes, derived from `links.icon_override` 
 
 ### Auth
 
-Stateless: the session cookie is `<expiry>.<hmac>`, so logins survive restarts. The signing secret comes from `LINKIFY_SECRET` or is generated once into the `settings` table. `LINKIFY_PASSWORD` unset means **no auth at all** (warned at boot, deliberate for trusted networks). The gate is `hooks.server.ts`: it sets `locals.authed`, allows `/login` and `/health`, redirects unauthenticated GETs, and 401s every non-GET — form actions are covered by that single check, not per-action.
+Stateless: the session cookie is `<expiry>.<hmac>`, so logins survive restarts. The signing secret comes from `LINKIFY_SECRET` or is generated once into the `settings` table; a hash of `LINKIFY_PASSWORD` is part of the signed data, so changing the password logs everyone out. `LINKIFY_PASSWORD` unset means **no auth at all** (warned at boot, deliberate for trusted networks). The gate is `hooks.server.ts`: it sets `locals.authed`, allows `/login` and `/health`, redirects unauthenticated page GETs, and 401s every non-GET and everything under `/api` — form actions are covered by that single check, not per-action.
+
+`redirectTo` after login goes through `safeRedirectTarget`, which parses it like a browser would. A prefix check is not enough: `/\evil.com` is protocol-relative to a browser.
 
 Cookie `secure` follows the request protocol, not `NODE_ENV`, because homelab installs are commonly plain HTTP on the LAN.
 
 ### Client
 
-- Mutations go through **form actions on `/` with `use:enhance`**, so the app works without JS. `fetch('?/action')` is used only for drag-drop reordering. After a successful action, dialogs call `invalidateAll()`.
+- Mutations go through **form actions on `/` with `use:enhance`**, so the app works without JS. `fetch('?/action')` (with `accept: application/json`, so SvelteKit skips rendering the page) is used only for reordering, followed by `invalidateAll()`. After a successful action, dialogs call enhance's `update()`, which already invalidates.
+- **A dialog form has exactly one submit button: Save.** Enter submits through the form's *first* submit button in DOM order, so a Delete or "Icon neu laden" button inside the form turned Enter into delete. Side and destructive actions live in their own hidden `<form>` and are reached with `<button form="…">`. Deletes take a second click ("Wirklich löschen?").
+- `+page.svelte` sections and the dialogs have accessible names (`aria-labelledby`); the Playwright tests locate everything by role and name, so keep them.
 - `src/lib/stores/ui.svelte.ts` is a single `$state` class instance (`ui`) for reorder mode, search query, tag filter, theme, `topHit` (the first search result, which the layout's `/`-key handler opens on Enter) **and the open state of every dialog** — the add menu lives in the header (layout) while the dialogs are rendered by the dashboard (page), so that state has to be shared. Click counts are fired with `navigator.sendBeacon` to `/api/click` so opening a link is never delayed.
 - There is no edit mode. Editing is always reachable through a pencil that appears on hover and on `group-focus-within`; the reorder toggle only gates dragging and the move buttons.
-- Drag & drop in `+page.svelte` keeps a `working` copy of the link list for optimistic preview, then persists only the categories whose order actually changed. Keyboard `←/→` nudge buttons are the accessible equivalent — keep both working.
+- Drag & drop in `+page.svelte` keeps a `working` copy of the link list for optimistic preview, then persists only the categories whose order actually changed. The whole grid accepts the drop (the dragged tile sits under the cursor after the preview moved it); a drag that ends with `dropEffect === 'none'` (Esc, or released outside a grid) is discarded, and `drop` is always `preventDefault`ed or Firefox navigates to the link. Keyboard `←/→` nudge buttons are the accessible equivalent — keep both working.
 - Tailwind v4 is configured **CSS-first in `src/app.css`** (`@theme` brand palette, `@custom-variant dark`, `@utility tile-grid`). There is no `tailwind.config.js`. Dark mode is a `.dark` class set pre-paint by the inline script in `app.html`.
 
 ### Language
@@ -74,3 +86,8 @@ UI strings and user-facing error messages are **German**; code, comments, and co
 ### Environment variables
 
 Read via `$env/dynamic/private` so a single image works everywhere. `ORIGIN` must match the URL the app is actually opened with or every POST fails with "Cross-site POST form submissions are forbidden" — the most common deployment issue. See `.env.example` and the README table for the rest.
+
+### Tests
+
+- **Vitest** files sit next to the code as `*.test.ts` (route tests use names without the `+`, e.g. `src/routes/page.server.test.ts`). `vite.config.ts` gives every file its own process and `LINKIFY_DB=:memory:`; `src/test/setup.ts` points `$env/dynamic/private` at the live `process.env`, because SvelteKit's version is a snapshot and `vi.stubEnv` would not reach it. Helpers in `src/test/helpers.ts`: `resetDb()`, `mockFetch({ url: Response | Error })` (unknown URLs 404), `redirected()`, `networkError(code)`. Actions are called directly with a fake `RequestEvent`; `fail()` results are checked with `isFailure`, `redirect()`/`error()` with `thrown()`.
+- **Playwright** lives in `tests/e2e/` (`*.spec.ts`). `scripts/e2e-server.mjs` starts `build/` on port 4173 with a fresh database in `.e2e/db/`; a setup project logs in once and shares the session. All tests share that database and run on one worker, so create data with `unique()` names instead of assuming an empty dashboard. Links point at the app itself (`SELF_URL`) so favicon lookups work offline. `@playwright/test` is pinned to the version whose Chromium is preinstalled in the dev container.
