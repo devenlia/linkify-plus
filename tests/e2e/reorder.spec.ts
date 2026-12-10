@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { createCategory, createLink, order, section, tile, unique } from './fixtures';
+import { createCategory, createLink, order, section, tile, unique, setEditMode } from './fixtures';
 
 async function setup(page: Page): Promise<{ name: string; group: Locator; links: string[] }> {
 	await page.goto('/');
@@ -7,7 +7,7 @@ async function setup(page: Page): Promise<{ name: string; group: Locator; links:
 	await createCategory(page, name);
 	const links = [unique('Eins'), unique('Zwei'), unique('Drei')];
 	for (const link of links) await createLink(page, { name: link, category: name });
-	await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+	await setEditMode(page, true);
 	return { name, group: section(page, name), links };
 }
 
@@ -15,8 +15,14 @@ test('the arrow buttons move a link and the order sticks', async ({ page }) => {
 	const { name, group, links } = await setup(page);
 	const [one, two, three] = links;
 
-	await tile(group, three).hover();
-	await page.getByRole('button', { name: `Move ${three} earlier` }).click();
+	// The keyboard path: the buttons show once one of them has keyboard focus.
+	const earlier = page.getByRole('button', { name: `Move ${three} earlier` });
+	await tile(group, three).focus();
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Tab');
+	await expect(earlier).toBeFocused();
+	await expect(earlier).toHaveCSS('opacity', '1');
+	await page.keyboard.press('Enter');
 	await expect.poll(() => order(group)).toEqual([one, three, two]);
 
 	await page.reload();
@@ -61,7 +67,7 @@ test('categories move up and down', async ({ page }) => {
 	const second = unique('Unten');
 	await createCategory(page, first);
 	await createCategory(page, second);
-	await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+	await setEditMode(page, true);
 
 	const headings = () =>
 		page.getByRole('region').getByRole('heading', { level: 2 }).allTextContents();

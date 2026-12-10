@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createCategory, createLink, order, section, SELF_URL, tile, unique } from './fixtures';
+import { createCategory, createLink, order, section, SELF_URL, tile, unique, setEditMode } from './fixtures';
 
 async function saveSettings(page: Page, choices: string[]) {
 	await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -46,7 +46,7 @@ test('the column layout still shows and edits links', async ({ page }) => {
 	const group = section(page, category);
 	await expect(tile(group, name)).toBeVisible();
 
-	await tile(group, name).hover();
+	await setEditMode(page, true);
 	await group.getByRole('button', { name: `Edit ${name}` }).click();
 	await expect(page.getByRole('dialog', { name: 'Edit link' })).toBeVisible();
 });
@@ -62,7 +62,7 @@ test('a category can become a subcategory and sort its links by name', async ({ 
 	await createLink(page, { name: a, category: child });
 	await expect.poll(() => order(section(page, child))).toEqual([b, a]);
 
-	await section(page, child).getByRole('heading').hover();
+	await setEditMode(page, true);
 	await page.getByRole('button', { name: `Edit category ${child}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit category' });
 	await dialog.getByLabel('Subcategory of').selectOption({ label: parent });

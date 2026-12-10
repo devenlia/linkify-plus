@@ -8,6 +8,15 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- One edit mode replaces the add menu, the hover pencils and the separate arrange mode.
+  Outside it the dashboard only opens links. The **Edit** button turns it on: every
+  link shows its pencil and can be dragged (or moved with buttons on touch screens),
+  a click on a link edits it, each category gets edit and move controls and a
+  "+ Link" tile, and "+ Category" and "Manage tags" are one click away. Categories
+  sorted by name or clicks say so. **Done** or Esc leaves the mode.
+
 ## [0.3.1] - 2026-12-10
 
 ### Security

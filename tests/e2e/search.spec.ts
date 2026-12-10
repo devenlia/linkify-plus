@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createCategory, createLink, openAddMenu, section, tile, unique } from './fixtures';
+import { createCategory, createLink, openAddMenu, section, tile, unique, setEditMode } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
@@ -50,7 +50,7 @@ test('filters by tag, and says so when no link has all tags', async ({ page }) =
 	const link = unique('Markiert');
 	await createCategory(page, category);
 	await createLink(page, { name: link, category });
-	await tile(section(page, category), link).hover();
+	await setEditMode(page, true);
 	await page.getByRole('button', { name: `Edit ${link}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit link' });
 	await dialog.getByRole('button', { name: tagA }).click();

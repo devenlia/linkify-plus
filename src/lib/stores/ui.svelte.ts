@@ -5,10 +5,10 @@ const THEME_KEY = 'linkify-theme';
 
 class UiState {
 	/**
-	 * Only controls moving things around. Editing is always available through
-	 * the pencil that appears on hover, so it needs no mode of its own.
+	 * The one mode for changing the dashboard: adding, editing and arranging.
+	 * Outside it the page is a launcher with nothing to click but links.
 	 */
-	reorderMode = $state(false);
+	editMode = $state(false);
 	query = $state('');
 	activeTags = $state<string[]>([]);
 	dark = $state(false);

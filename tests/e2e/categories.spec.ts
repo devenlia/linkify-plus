@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { createCategory, createLink, section, tile, unique } from './fixtures';
+import { createCategory, createLink, section, tile, unique, setEditMode } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
 });
 
 async function openCategory(page: import('@playwright/test').Page, name: string) {
-	await section(page, name).getByRole('heading').hover();
+	await setEditMode(page, true);
 	await page.getByRole('button', { name: `Edit category ${name}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit category' });
 	await expect(dialog).toBeVisible();
