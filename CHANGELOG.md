@@ -8,6 +8,12 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- Editing and arranging work on touch screens: the edit pencil and category actions
+  are always visible there, and arrange mode shows move buttons on every link
+  instead of relying on hover or drag and drop.
+
 ## [0.3.1] - 2026-12-10
 
 ### Security
