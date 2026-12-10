@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isIconifyId, type IconMarkup } from '$lib/types';
+	import { isIconifyId, type IconMarkup } from '#lib/types.ts';
 
 	let {
 		markup,

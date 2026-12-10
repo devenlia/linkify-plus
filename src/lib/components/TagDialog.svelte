@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { SubmitFunction } from '@sveltejs/kit';
-	import { randomTagColor, TAG_COLORS, type Tag } from '$lib/types';
+	import type { SubmitFunction } from '$app/forms';
+	import { randomTagColor, TAG_COLORS, type Tag } from '#lib/types.ts';
 
 	let { open = $bindable(), tags }: { open: boolean; tags: Tag[] } = $props();
 	const uid = $props.id();

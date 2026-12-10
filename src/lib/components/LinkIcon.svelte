@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { plate } from '$lib/actions/plate';
-	import { ui } from '$lib/stores/ui.svelte';
-	import { isIconifyId, isImageUrl, LOGO_PREFIX, type LinkView } from '$lib/types';
+	import { plate } from '#lib/actions/plate.ts';
+	import { ui } from '#lib/stores/ui.svelte.ts';
+	import { isIconifyId, isImageUrl, LOGO_PREFIX, type LinkView } from '#lib/types.ts';
 
 	let {
 		link,

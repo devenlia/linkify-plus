@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Link } from '$lib/types';
+import type { Link } from '#lib/types.ts';
 import { matchesFilter, ui } from './ui.svelte';
 
 const link: Link = {

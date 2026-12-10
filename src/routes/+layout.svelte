@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
-	import { countClick, ui } from '$lib/stores/ui.svelte';
+	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
 
 	let { children, data } = $props();
 

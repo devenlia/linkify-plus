@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { env } from '$env/dynamic/private';
+import * as env from '$app/env/private';
 import { getSetting, setSetting } from './db/settings';
 
 export const SESSION_COOKIE = 'lp_session';

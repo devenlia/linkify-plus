@@ -1,4 +1,4 @@
-import { tagColor, type Tag } from '$lib/types';
+import { tagColor, type Tag } from '#lib/types.ts';
 import { db } from './index';
 
 type Row = { id: number; name: string; color: string | null };

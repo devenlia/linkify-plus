@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { SubmitFunction } from '@sveltejs/kit';
-	import { LAYOUT_LABELS, type Layout, type UiSettings } from '$lib/types';
+	import type { SubmitFunction } from '$app/forms';
+	import { LAYOUT_LABELS, type Layout, type UiSettings } from '#lib/types.ts';
 
 	let { open = $bindable(), settings }: { open: boolean; settings: UiSettings } = $props();
 	const uid = $props.id();

@@ -9,7 +9,7 @@ import {
 	reorderCategories,
 	updateCategory,
 	type CategoryInput
-} from '$lib/server/db/categories';
+} from '#lib/server/db/categories.ts';
 import {
 	createLink,
 	deleteLink,
@@ -20,7 +20,7 @@ import {
 	setLinkIcon,
 	updateLink,
 	type LinkInput
-} from '$lib/server/db/links';
+} from '#lib/server/db/links.ts';
 import {
 	createTag,
 	deleteTag,
@@ -29,18 +29,18 @@ import {
 	parseTagInput,
 	tagNameTaken,
 	updateTag
-} from '$lib/server/db/tags';
-import { getUiSettings, saveUiSettings } from '$lib/server/db/settings';
-import { normalizeUrl, resolveSite } from '$lib/server/favicon';
-import { getIcon } from '$lib/server/icons';
-import { logoName, themedLogo } from '$lib/server/logos';
+} from '#lib/server/db/tags.ts';
+import { getUiSettings, saveUiSettings } from '#lib/server/db/settings.ts';
+import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
+import { getIcon } from '#lib/server/icons.ts';
+import { logoName, themedLogo } from '#lib/server/logos.ts';
 import {
 	faviconErrorMessage,
 	isSortMode,
 	LOGO_PREFIX,
 	parseUiSettings,
 	randomTagColor
-} from '$lib/types';
+} from '#lib/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({

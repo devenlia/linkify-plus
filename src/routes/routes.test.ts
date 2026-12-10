@@ -8,9 +8,9 @@ import { GET as health } from './health/+server';
 import { GET as iconBlob } from './icons/[hash]/+server';
 import { actions as loginActions, load as loginLoad } from './login/+page.server';
 import { POST as logout } from './logout/+server';
-import { SESSION_COOKIE, verifySessionToken } from '$lib/server/auth';
-import { upsertIcon } from '$lib/server/db/icons';
-import { createLink, getLink } from '$lib/server/db/links';
+import { SESSION_COOKIE, verifySessionToken } from '#lib/server/auth.ts';
+import { upsertIcon } from '#lib/server/db/icons.ts';
+import { createLink, getLink } from '#lib/server/db/links.ts';
 import { isFailure, mockFetch, postRequest, resetDb, thrown } from '../test/helpers';
 
 // Each handler expects the RequestEvent of its own route; the tests only fill

@@ -1,6 +1,19 @@
 import { vi } from 'vitest';
 
-// SvelteKit's `$env/dynamic/private` is a snapshot taken when the dev server
-// boots, so neither `test.env` nor `vi.stubEnv` would reach it. Pointing it at
-// the live `process.env` lets each test switch auth, TLS and the database path.
-vi.mock('$env/dynamic/private', () => ({ env: process.env }));
+// `$app/env/private` exports values read once at startup, so neither `test.env`
+// nor `vi.stubEnv` would reach them. Reading the live `process.env` on every
+// access lets each test switch auth, TLS and the database path.
+vi.mock('$app/env/private', () => ({
+	get LINKIFY_PASSWORD() {
+		return process.env.LINKIFY_PASSWORD;
+	},
+	get LINKIFY_SECRET() {
+		return process.env.LINKIFY_SECRET;
+	},
+	get LINKIFY_DB() {
+		return process.env.LINKIFY_DB;
+	},
+	get LINKIFY_INSECURE_TLS() {
+		return process.env.LINKIFY_INSECURE_TLS;
+	}
+}));

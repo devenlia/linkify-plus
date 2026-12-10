@@ -25,6 +25,14 @@ While the version is `0.x`, a minor release may contain breaking changes.
 - The compact layout with one-line tiles is the new default. The previous look
   is still available as "Kacheln" in the settings.
 
+### Security
+
+- Upgrade to SvelteKit 3.5 and adapter-node 6, which fixes the advisories in
+  SvelteKit, adapter-node and the bundled `devalue` and `cookie` (among them
+  GHSA-rqp5-r3wg-vg35, GHSA-mw6w-2fmv-pvw3 and GHSA-rqw3-x7hx-mm3p).
+- Upgrade Vite to 8.4 and pin `source-map-js` to a fixed release; both are
+  build tooling and never shipped in the image.
+
 ## [0.2.0] - 2026-12-03
 
 ### Fixed

@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { searchIcons, type IconSet } from '$lib/server/icons';
+import { searchIcons, type IconSet } from '#lib/server/icons.ts';
 import type { RequestHandler } from './$types';
 
 const SETS: IconSet[] = ['all', 'lucide', 'simple-icons'];
