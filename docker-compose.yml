@@ -19,6 +19,8 @@ services:
       # dialog reports an untrusted certificate. Required for self-signed
       # certs, which most homelab services use.
       # LINKIFY_INSECURE_TLS: '1'
+      # Language of the interface: en (default) or de.
+      # LINKIFY_LANG: de
     volumes:
       - linkify-data:/data
 

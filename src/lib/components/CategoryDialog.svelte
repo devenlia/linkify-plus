@@ -3,8 +3,8 @@
 	import type { SubmitFunction } from '$app/forms';
 	import CategoryIcon from './CategoryIcon.svelte';
 	import IconPicker from './IconPicker.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import {
-		SORT_MODE_LABELS,
 		SORT_MODES,
 		type Category,
 		type CategoryView,
@@ -65,7 +65,7 @@
 	/** Shared by the save and the delete form: both close the dialog on success. */
 	const handleResult: SubmitFunction = () => async ({ result, update }) => {
 		if (result.type === 'failure') {
-			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
+			error = String(result.data?.error ?? t.common.saveFailed);
 			confirmingDelete = false;
 			return;
 		}
@@ -90,16 +90,16 @@
 		<input type="hidden" name="icon" value={icon} />
 
 		<h2 id="category-dialog-title-{uid}" class="text-lg font-semibold">
-			{category ? 'Kategorie bearbeiten' : 'Neue Kategorie'}
+			{category ? t.categoryDialog.titleEdit : t.categoryDialog.titleNew}
 		</h2>
 
 		<div class="flex items-end gap-3">
 			<div class="grid shrink-0 gap-1.5 text-sm">
-				<span class="font-medium">Icon</span>
+				<span class="font-medium">{t.categoryDialog.icon}</span>
 				<button
 					type="button"
 					onclick={() => (pickerOpen = true)}
-					aria-label="Icon auswählen"
+					aria-label={t.categoryDialog.pickIcon}
 					class="grid size-[38px] place-items-center rounded-lg border border-slate-300 bg-white hover:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
 				>
 					{#if iconSvg || icon}
@@ -115,7 +115,7 @@
 			<!-- min-w-0 matters: an <input> has an intrinsic width of ~180px and
 			     would otherwise refuse to shrink and overflow its column. -->
 			<label class="grid min-w-0 flex-1 gap-1.5 text-sm">
-				<span class="font-medium">Name</span>
+				<span class="font-medium">{t.categoryDialog.name}</span>
 				<input
 					name="name"
 					bind:value={name}
@@ -130,7 +130,7 @@
 		<!-- Labelled by id, not by wrapping: a wrapping label would also take the
 		     option texts into the name ("Name (A–Z)" then matches "Name"). -->
 		<div class="grid gap-1.5 text-sm">
-			<label for="category-parent-{uid}" class="font-medium">Unterkategorie von</label>
+			<label for="category-parent-{uid}" class="font-medium">{t.categoryDialog.parent}</label>
 			<select
 				id="category-parent-{uid}"
 				name="parentId"
@@ -138,18 +138,18 @@
 				disabled={hasChildren}
 				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950"
 			>
-				<option value="">Keiner (oberste Ebene)</option>
+				<option value="">{t.categoryDialog.noParent}</option>
 				{#each parents as parent (parent.id)}
 					<option value={String(parent.id)}>{parent.name}</option>
 				{/each}
 			</select>
 			{#if hasChildren}
-				<span class="text-xs text-slate-500">Hat selbst Unterkategorien und bleibt deshalb oben.</span>
+				<span class="text-xs text-slate-500">{t.categoryDialog.hasChildren}</span>
 			{/if}
 		</div>
 
 		<div class="grid gap-1.5 text-sm">
-			<label for="category-sort-{uid}" class="font-medium">Links sortieren</label>
+			<label for="category-sort-{uid}" class="font-medium">{t.categoryDialog.sort}</label>
 			<select
 				id="category-sort-{uid}"
 				name="sortMode"
@@ -157,7 +157,7 @@
 				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			>
 				{#each SORT_MODES as mode (mode)}
-					<option value={mode}>{SORT_MODE_LABELS[mode]}</option>
+					<option value={mode}>{t.sortModes[mode]}</option>
 				{/each}
 			</select>
 		</div>
@@ -174,16 +174,16 @@
 					form={deleteFormId}
 					class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
 				>
-					Wirklich löschen?
+					{t.common.confirmDelete}
 				</button>
 			{:else if category}
 				<button
 					type="button"
 					onclick={() => (confirmingDelete = true)}
 					class="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-					title="Die Links bleiben erhalten und rutschen nach „Ohne Kategorie“, Unterkategorien rücken nach oben."
+					title={t.categoryDialog.deleteHint}
 				>
-					Löschen
+					{t.common.delete}
 				</button>
 			{:else}
 				<span></span>
@@ -195,13 +195,13 @@
 					onclick={() => (open = false)}
 					class="rounded-lg px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
 				>
-					Abbrechen
+					{t.common.cancel}
 				</button>
 				<button
 					type="submit"
 					class="bg-brand-600 hover:bg-brand-700 rounded-lg px-4 py-2 text-sm font-medium text-white"
 				>
-					Speichern
+					{t.common.save}
 				</button>
 			</div>
 		</div>

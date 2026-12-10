@@ -1,9 +1,15 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import { setLocale, t } from '#lib/i18n/index.ts';
 	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
 
 	let { children, data } = $props();
+
+	// Before any child renders. The language is fixed per instance, so reading
+	// it once is all it takes.
+	// svelte-ignore state_referenced_locally
+	setLocale(data.lang);
 
 	const chrome = $derived(page.url.pathname !== '/login');
 	let searchInput = $state<HTMLInputElement | null>(null);
@@ -65,8 +71,8 @@
 						bind:this={searchInput}
 						bind:value={ui.query}
 						type="search"
-						placeholder="Suchen …  (Taste /)"
-						aria-label="Links durchsuchen"
+						placeholder={t.header.search}
+						aria-label={t.header.searchLabel}
 						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm dark:border-slate-700 dark:bg-slate-900"
 					/>
 				</div>
@@ -75,7 +81,7 @@
 					<button
 						type="button"
 						onclick={() => (addOpen = !addOpen)}
-						aria-label="Hinzufügen"
+						aria-label={t.header.add}
 						aria-haspopup="menu"
 						aria-expanded={addOpen}
 						class="bg-brand-600 hover:bg-brand-700 grid size-9 place-items-center rounded-lg text-white"
@@ -89,7 +95,7 @@
 						<!-- Full-screen catcher, so any click outside closes the menu. -->
 						<button
 							type="button"
-							aria-label="Menü schließen"
+							aria-label={t.header.closeMenu}
 							tabindex="-1"
 							onclick={() => (addOpen = false)}
 							class="fixed inset-0 z-20 cursor-default"
@@ -109,7 +115,7 @@
 									<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
 									<path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
 								</svg>
-								Link
+								{t.header.addLink}
 							</button>
 							<button
 								type="button"
@@ -120,7 +126,7 @@
 								<svg viewBox="0 0 24 24" class="size-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2">
 									<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
 								</svg>
-								Kategorie
+								{t.header.addCategory}
 							</button>
 							<button
 								type="button"
@@ -132,7 +138,7 @@
 									<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z" />
 									<circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
 								</svg>
-								Tags verwalten
+								{t.header.manageTags}
 							</button>
 						</div>
 					{/if}
@@ -142,8 +148,8 @@
 					type="button"
 					onclick={() => (ui.reorderMode = !ui.reorderMode)}
 					aria-pressed={ui.reorderMode}
-					aria-label="Anordnen"
-					title="Links und Kategorien anordnen"
+					aria-label={t.header.reorder}
+					title={t.header.reorderTitle}
 					class="grid size-9 place-items-center rounded-lg
 						{ui.reorderMode
 						? 'bg-brand-600 text-white'
@@ -157,8 +163,8 @@
 				<button
 					type="button"
 					onclick={() => ui.openSettingsDialog()}
-					aria-label="Einstellungen"
-					title="Einstellungen"
+					aria-label={t.header.settings}
+					title={t.header.settings}
 					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
@@ -172,7 +178,7 @@
 				<button
 					type="button"
 					onclick={() => ui.toggleTheme()}
-					aria-label="Design umschalten"
+					aria-label={t.header.toggleTheme}
 					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					{#if ui.dark}
@@ -192,7 +198,7 @@
 					<form method="POST" action="/logout">
 						<button
 							type="submit"
-							aria-label="Abmelden"
+							aria-label={t.header.logout}
 							class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 						>
 							<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">

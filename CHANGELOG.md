@@ -8,6 +8,18 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- English user interface, now the default. Set `LINKIFY_LANG=de` to keep the
+  German one. All labels, dialogs and error messages are translated, and the
+  page declares the matching `lang`.
+
+### Changed
+
+- **The interface is English unless `LINKIFY_LANG=de` is set.** Existing
+  installs that want to stay German need that variable after upgrading.
+- Sorting links by name follows the rules of the configured language.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

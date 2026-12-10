@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import type { IconMarkup } from '#lib/types.ts';
 
 	let {
@@ -6,11 +7,7 @@
 		onpick
 	}: { open: boolean; onpick: (icon: IconMarkup | null) => void } = $props();
 
-	const SETS = [
-		{ id: 'all', label: 'Alle' },
-		{ id: 'lucide', label: 'Symbole' },
-		{ id: 'simple-icons', label: 'Marken' }
-	] as const;
+	const SETS = ['all', 'lucide', 'simple-icons'] as const;
 
 	let dialog = $state<HTMLDialogElement | null>(null);
 	let searchInput = $state<HTMLInputElement | null>(null);
@@ -68,7 +65,7 @@
 <dialog
 	bind:this={dialog}
 	onclose={() => (open = false)}
-	aria-label="Icon auswählen"
+	aria-label={t.iconPicker.title}
 	class="m-auto max-h-[80vh] w-[min(38rem,92vw)] overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<div class="flex max-h-[80vh] flex-col">
@@ -78,8 +75,8 @@
 					bind:this={searchInput}
 					bind:value={query}
 					type="search"
-					placeholder="Icon suchen … (z. B. server, proxmox, haus)"
-					aria-label="Icon suchen"
+					placeholder={t.iconPicker.search}
+					aria-label={t.iconPicker.searchLabel}
 					class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
 				/>
 				<button
@@ -87,22 +84,22 @@
 					onclick={() => (open = false)}
 					class="shrink-0 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
 				>
-					Schließen
+					{t.common.close}
 				</button>
 			</div>
 
 			<div class="mt-3 flex items-center gap-1.5">
-				{#each SETS as entry (entry.id)}
+				{#each SETS as entry (entry)}
 					<button
 						type="button"
-						onclick={() => (set = entry.id)}
-						aria-pressed={set === entry.id}
+						onclick={() => (set = entry)}
+						aria-pressed={set === entry}
 						class="rounded-full px-2.5 py-1 text-xs font-medium transition
-							{set === entry.id
+							{set === entry
 							? 'bg-brand-600 text-white'
 							: 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}"
 					>
-						{entry.label}
+						{t.iconPicker.sets[entry]}
 					</button>
 				{/each}
 				<button
@@ -110,7 +107,7 @@
 					onclick={() => pick(null)}
 					class="ml-auto rounded-lg px-2.5 py-1 text-xs text-slate-500 underline underline-offset-2"
 				>
-					Kein Icon
+					{t.iconPicker.none}
 				</button>
 			</div>
 		</div>
@@ -130,10 +127,10 @@
 					{/each}
 				</div>
 			{:else if loading}
-				<p class="py-8 text-center text-sm text-slate-500">Suche …</p>
+				<p class="py-8 text-center text-sm text-slate-500">{t.common.searching}</p>
 			{:else}
 				<p class="py-8 text-center text-sm text-slate-500">
-					Kein Icon für „{query}“.
+					{t.iconPicker.noResults(query)}
 				</p>
 			{/if}
 		</div>
@@ -141,7 +138,7 @@
 		<div
 			class="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400 dark:border-slate-800"
 		>
-			Lucide (ISC) und Simple Icons (CC0) — mitgeliefert, keine externen Aufrufe.
+			{t.iconPicker.credits}
 		</div>
 	</div>
 </dialog>

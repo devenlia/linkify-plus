@@ -6,6 +6,7 @@
 	import LinkTile from '#lib/components/LinkTile.svelte';
 	import SettingsDialog from '#lib/components/SettingsDialog.svelte';
 	import TagDialog from '#lib/components/TagDialog.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import { matchesFilter, ui } from '#lib/stores/ui.svelte.ts';
 	import { sortLinks, tagColor, type CategoryView, type LinkView } from '#lib/types.ts';
 	import type { PageData } from './$types';
@@ -243,7 +244,7 @@
 
 {#snippet header(group: Group, level: 2 | 3)}
 	{@const id = group.category?.id ?? 'none'}
-	{@const name = group.category?.name ?? 'Ohne Kategorie'}
+	{@const name = group.category?.name ?? t.dashboard.uncategorized}
 	<div
 		class="group/cat flex items-center gap-1 {level === 3
 			? 'mb-1.5'
@@ -280,7 +281,7 @@
 				<button
 					type="button"
 					onclick={() => ui.openCategoryDialog(group.category)}
-					aria-label="Kategorie {name} bearbeiten"
+					aria-label={t.dashboard.editCategory(name)}
 					class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 				>
 					<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
@@ -291,7 +292,7 @@
 			<button
 				type="button"
 				onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
-				aria-label="Link in {name} anlegen"
+				aria-label={t.dashboard.addLinkTo(name)}
 				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 			>
 				<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
@@ -304,13 +305,13 @@
 			<button
 				type="button"
 				onclick={() => moveCategory(group.category!, -1)}
-				aria-label="Kategorie nach oben"
+				aria-label={t.dashboard.categoryUp}
 				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↑</button
 			>
 			<button
 				type="button"
 				onclick={() => moveCategory(group.category!, 1)}
-				aria-label="Kategorie nach unten"
+				aria-label={t.dashboard.categoryDown}
 				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↓</button
 			>
 		{/if}
@@ -353,14 +354,14 @@
 						<button
 							type="button"
 							onclick={() => nudge(link, -1)}
-							aria-label="{link.name} nach vorne"
+							aria-label={t.dashboard.linkEarlier(link.name)}
 							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
 							>←</button
 						>
 						<button
 							type="button"
 							onclick={() => nudge(link, 1)}
-							aria-label="{link.name} nach hinten"
+							aria-label={t.dashboard.linkLater(link.name)}
 							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
 							>→</button
 						>
@@ -371,7 +372,7 @@
 
 		{#if !group.links.length}
 			<p class="col-span-full self-center px-1.5 py-2 text-sm text-slate-400">
-				Noch nichts hier — über <span class="font-medium">+</span> oben einen Link anlegen.
+				{t.dashboard.emptyGroup}
 			</p>
 		{/if}
 	</div>
@@ -397,7 +398,7 @@
 					onclick={() => ui.reset()}
 					class="ml-1 text-xs text-slate-500 underline underline-offset-2"
 				>
-					Filter zurücksetzen
+					{t.dashboard.resetFilter}
 				</button>
 			{/if}
 		</div>
@@ -409,7 +410,7 @@
 				id="group-frequent"
 				class="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase"
 			>
-				Häufig benutzt
+				{t.dashboard.frequent}
 			</h2>
 			<div bind:this={frequentGrid} class={layout === 'comfortable' ? 'tile-grid' : 'tile-grid-compact'}>
 				{#each frequent as link (link.id)}
@@ -457,21 +458,21 @@
 
 	{#if !data.links.length}
 		<div class="rounded-2xl bg-white p-10 text-center dark:bg-slate-900">
-			<p class="text-slate-500">Noch keine Links.</p>
+			<p class="text-slate-500">{t.dashboard.noLinks}</p>
 			<button
 				type="button"
 				onclick={() => ui.openLinkDialog()}
 				class="bg-brand-600 hover:bg-brand-700 mt-4 rounded-lg px-4 py-2 text-sm font-medium text-white"
 			>
-				Ersten Link anlegen
+				{t.dashboard.firstLink}
 			</button>
 		</div>
 	{:else if !visible.length}
 		<p class="py-10 text-center text-slate-500">
 			{#if ui.query.trim()}
-				Keine Treffer für „{ui.query.trim()}“.
+				{t.dashboard.noMatches(ui.query.trim())}
 			{:else}
-				Kein Link hat alle gewählten Tags.
+				{t.dashboard.noTagMatches}
 			{/if}
 		</p>
 	{/if}

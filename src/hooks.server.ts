@@ -4,6 +4,10 @@ import { authEnabled, SESSION_COOKIE, verifySessionToken } from '#lib/server/aut
 // Imported here so the TLS setting is applied at boot rather than on the first
 // favicon lookup, and so the warning shows up in the startup log.
 import { insecureTls } from '#lib/server/favicon.ts';
+import { applyConfiguredLocale } from '#lib/server/locale.ts';
+
+// At boot, so an unsupported LINKIFY_LANG is reported in the startup log.
+applyConfiguredLocale();
 
 if (insecureTls()) {
 	console.warn('[linkify] LINKIFY_INSECURE_TLS=1 — TLS certificates are not verified.');
@@ -22,6 +26,9 @@ const matches = (pathname: string, path: string): boolean =>
 	pathname === path || pathname.startsWith(`${path}/`);
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// Cheap, and keeps the server-side messages in step with the environment.
+	const lang = applyConfiguredLocale();
+	event.locals.lang = lang;
 	event.locals.authed = !authEnabled() || verifySessionToken(event.cookies.get(SESSION_COOKIE));
 
 	const { pathname } = event.url;
@@ -38,5 +45,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, `/login?redirectTo=${encodeURIComponent(target)}`);
 	}
 
-	return resolve(event);
+	return resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%linkify.lang%', lang)
+	});
 };

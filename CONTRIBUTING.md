@@ -75,13 +75,18 @@ every pull request, so run them locally first.
 ```sh
 pnpm exec vitest run src/lib/server/favicon.test.ts   # a single Vitest file
 pnpm exec playwright test categories                  # a single E2E file (needs a fresh build)
+pnpm build && pnpm screenshots                      # regenerate the README screenshots (LINKIFY_LANG=de for German)
 ```
 
 ## Conventions
 
-- **Language:** the user interface and user-facing error messages are
-  **German**. Code, comments, commit messages and documentation are
-  **English**.
+- **Language:** the user interface is available in English and German,
+  picked per instance with `LINKIFY_LANG`. Every UI string and user-facing
+  error message lives in `src/lib/i18n/en.ts` and `de.ts`; add new text to
+  both (the type check refuses a key that exists in only one). Code, comments,
+  commit messages and documentation are **English**.
+- **Translations:** a new language is a new dictionary next to `de.ts`, typed
+  as `Messages`, plus an entry in `LOCALES` in `src/lib/i18n/index.ts`.
 - **Database:** schema changes go into `src/lib/server/db/migrations/` as a new
   numbered file (`00N_name.sql`). Never edit a migration that has already been
   released; the runner applies everything above `PRAGMA user_version`.

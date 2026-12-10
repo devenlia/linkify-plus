@@ -17,6 +17,10 @@ export const variables = defineEnvVars({
 		schema: optional,
 		description: 'Path to the SQLite file. Defaults to ./data/linkify.db.'
 	},
+	LINKIFY_LANG: {
+		schema: optional,
+		description: 'UI language: en (default) or de.'
+	},
 	LINKIFY_INSECURE_TLS: {
 		schema: optional,
 		description: 'Set to 1 to accept invalid TLS certificates when fetching favicons.'

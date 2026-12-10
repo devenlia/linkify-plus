@@ -5,8 +5,8 @@ import { AUTH_STATE, PASSWORD } from '../../playwright.config';
 // the run well below the login throttle.
 setup('log in', async ({ page }) => {
 	await page.goto('/login');
-	await page.getByLabel('Passwort').fill(PASSWORD);
-	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await page.getByLabel('Password').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Log in', exact: true }).click();
 	await expect(page).toHaveURL('/');
 	await page.context().storageState({ path: AUTH_STATE });
 });

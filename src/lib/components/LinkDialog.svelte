@@ -4,6 +4,7 @@
 	import type { SubmitFunction } from '$app/forms';
 	import IconPicker from './IconPicker.svelte';
 	import LogoPicker from './LogoPicker.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import {
 		faviconErrorMessage,
 		iconModeOf,
@@ -31,11 +32,7 @@
 		defaultCategoryId?: number | null;
 	} = $props();
 
-	const MODES: { id: IconMode; label: string; hint: string }[] = [
-		{ id: 'auto', label: 'Automatisch', hint: 'Favicon wird von der Seite geladen.' },
-		{ id: 'icon', label: 'Symbol', hint: 'Ein Symbol aus der mitgelieferten Bibliothek.' },
-		{ id: 'logo', label: 'Logo', hint: 'Das Logo des Dienstes, oder eine eigene Bild-URL.' }
-	];
+	const MODES: IconMode[] = ['auto', 'icon', 'logo'];
 
 	const uid = $props.id();
 	const deleteFormId = `link-delete-${uid}`;
@@ -83,7 +80,7 @@
 					: customIcon.trim()
 	);
 
-	const activeHint = $derived(MODES.find((mode) => mode.id === iconMode)?.hint ?? '');
+	const activeHint = $derived(t.linkDialog.modes[iconMode].hint);
 
 	$effect(() => {
 		if (!dialog) return;
@@ -148,7 +145,7 @@
 	/** Save and delete both close the dialog once the server agreed. */
 	const handleResult: SubmitFunction = () => async ({ result, update }) => {
 		if (result.type === 'failure') {
-			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
+			error = String(result.data?.error ?? t.common.saveFailed);
 			confirmingDelete = false;
 			return;
 		}
@@ -168,12 +165,12 @@
 			if (result.type === 'success' || result.type === 'failure') {
 				const data = result.data as { iconHash?: string | null; error?: string } | undefined;
 				if (data?.iconHash !== undefined) previewHash = data.iconHash;
-				if (result.type === 'failure') iconNote = String(data?.error ?? 'Icon konnte nicht geladen werden.');
+				if (result.type === 'failure') iconNote = String(data?.error ?? t.linkDialog.reloadFailed);
 				// Updates the tile behind the dialog; the dialog's own fields are
 				// only initialised on open, so the edit in progress survives.
 				await invalidateAll();
 			} else if (result.type === 'error') {
-				iconNote = 'Icon konnte nicht geladen werden.';
+				iconNote = t.linkDialog.reloadFailed;
 			}
 		};
 	};
@@ -191,7 +188,7 @@
 		use:enhance={handleResult}
 		class="flex flex-col gap-4 p-6"
 	>
-		<!-- Delete and "Icon neu laden" submit forms of their own (below). As
+		<!-- Delete and "Reload icon" submit forms of their own (below). As
 		     submit buttons of this form, whichever came first in the DOM was the
 		     default button, so Enter in any field deleted the link or reloaded
 		     its icon instead of saving. -->
@@ -199,46 +196,46 @@
 		<input type="hidden" name="iconOverride" value={iconOverride} />
 
 		<h2 id="link-dialog-title-{uid}" class="text-lg font-semibold">
-			{link ? 'Link bearbeiten' : 'Neuer Link'}
+			{link ? t.linkDialog.titleEdit : t.linkDialog.titleNew}
 		</h2>
 
 		<label class="grid gap-1.5 text-sm">
-			<span class="font-medium">URL</span>
+			<span class="font-medium">{t.linkDialog.url}</span>
 			<input
 				name="url"
 				bind:value={url}
 				onblur={lookup}
 				required
-				placeholder="grafana.home.lan"
+				placeholder={t.linkDialog.urlPlaceholder}
 				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			/>
 		</label>
 
 		<label class="grid gap-1.5 text-sm">
-			<span class="font-medium">Name</span>
+			<span class="font-medium">{t.linkDialog.name}</span>
 			<input
 				name="name"
 				bind:value={name}
-				placeholder="wird aus der Seite übernommen"
+				placeholder={t.linkDialog.namePlaceholder}
 				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			/>
 		</label>
 
 		<div class="grid gap-2 text-sm">
-			<span class="font-medium">Icon</span>
+			<span class="font-medium">{t.linkDialog.icon}</span>
 
 			<div class="flex gap-1.5">
-				{#each MODES as mode (mode.id)}
+				{#each MODES as mode (mode)}
 					<button
 						type="button"
-						onclick={() => (iconMode = mode.id)}
-						aria-pressed={iconMode === mode.id}
+						onclick={() => (iconMode = mode)}
+						aria-pressed={iconMode === mode}
 						class="flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition
-							{iconMode === mode.id
+							{iconMode === mode
 							? 'bg-brand-600 text-white'
 							: 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}"
 					>
-						{mode.label}
+						{t.linkDialog.modes[mode].label}
 					</button>
 				{/each}
 			</div>
@@ -251,7 +248,7 @@
 						{#if previewHash}
 							<img src="/icons/{previewHash}" alt="" class="size-10 rounded-md object-contain" />
 						{:else}
-							<span class="text-[10px] text-slate-400">kein Icon</span>
+							<span class="text-[10px] text-slate-400">{t.linkDialog.noIcon}</span>
 						{/if}
 					{:else if iconMode === 'icon'}
 						{#if iconMarkup}
@@ -259,7 +256,7 @@
 								>{@html iconMarkup.body}</svg
 							>
 						{:else}
-							<span class="text-[10px] text-slate-400">kein Symbol</span>
+							<span class="text-[10px] text-slate-400">{t.linkDialog.noSymbol}</span>
 						{/if}
 					{:else if logoName}
 						<img src="/logos/{logoName}.svg" alt="" class="size-10 object-contain" />
@@ -268,7 +265,7 @@
 					{:else if customIcon}
 						<span class="text-2xl leading-none">{customIcon}</span>
 					{:else}
-						<span class="text-[10px] text-slate-400">kein Logo</span>
+						<span class="text-[10px] text-slate-400">{t.linkDialog.noLogo}</span>
 					{/if}
 				</div>
 
@@ -277,7 +274,7 @@
 
 					{#if iconMode === 'auto'}
 						{#if lookingUp}
-							<p class="mt-1 text-xs text-slate-400">Titel und Icon werden geladen…</p>
+							<p class="mt-1 text-xs text-slate-400">{t.linkDialog.lookingUp}</p>
 						{:else if iconNote}
 							<p class="mt-1 text-xs text-amber-600 dark:text-amber-400">{iconNote}</p>
 						{/if}
@@ -288,7 +285,7 @@
 								disabled={refreshing}
 								class="mt-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
 							>
-								{refreshing ? 'Lädt …' : 'Icon neu laden'}
+								{refreshing ? t.linkDialog.reloading : t.linkDialog.reloadIcon}
 							</button>
 						{/if}
 					{:else if iconMode === 'icon'}
@@ -297,7 +294,7 @@
 							onclick={() => (iconPickerOpen = true)}
 							class="mt-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
 						>
-							{iconMarkup ? 'Anderes Symbol' : 'Symbol wählen'}
+							{iconMarkup ? t.linkDialog.otherSymbol : t.linkDialog.pickSymbol}
 						</button>
 					{:else}
 						<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -306,7 +303,7 @@
 								onclick={() => (logoPickerOpen = true)}
 								class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
 							>
-								{logoName ? 'Anderes Logo' : 'Logo wählen'}
+								{logoName ? t.linkDialog.otherLogo : t.linkDialog.pickLogo}
 							</button>
 							{#if logoName}
 								<button
@@ -314,7 +311,7 @@
 									onclick={() => (logoName = null)}
 									class="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
 								>
-									Entfernen
+									{t.common.remove}
 								</button>
 							{/if}
 						</div>
@@ -324,11 +321,11 @@
 
 			{#if iconMode === 'logo'}
 				<label class="grid gap-1 text-xs">
-					<span class="text-slate-500">Oder eigene Bild-URL</span>
+					<span class="text-slate-500">{t.linkDialog.customUrl}</span>
 					<input
 						bind:value={customIcon}
 						oninput={() => (logoName = null)}
-						placeholder="https://beispiel.lan/logo.png"
+						placeholder={t.linkDialog.customUrlPlaceholder}
 						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 dark:border-slate-700 dark:bg-slate-950"
 					/>
 				</label>
@@ -336,13 +333,13 @@
 		</div>
 
 		<label class="grid gap-1.5 text-sm">
-			<span class="font-medium">Kategorie</span>
+			<span class="font-medium">{t.linkDialog.category}</span>
 			<select
 				name="categoryId"
 				bind:value={categoryId}
 				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
 			>
-				<option value="">Ohne Kategorie</option>
+				<option value="">{t.dashboard.uncategorized}</option>
 				{#each categories as category (category.id)}
 					{@const parent = category.parentId
 						? categories.find((entry) => entry.id === category.parentId)
@@ -355,7 +352,7 @@
 		</label>
 
 		<div class="grid gap-1.5 text-sm">
-			<span class="font-medium">Tags</span>
+			<span class="font-medium">{t.linkDialog.tags}</span>
 			<!-- The server ignores unknown names anyway, so offer the existing ones
 			     instead of a free field that silently drops what you type. -->
 			<input type="hidden" name="tags" value={selectedTags.join(', ')} />
@@ -385,16 +382,16 @@
 				</div>
 			{:else}
 				<p class="text-xs text-slate-500">
-					Noch keine Tags. Über <span class="font-medium">+ → Tags verwalten</span> anlegen.
+					{t.linkDialog.noTags} <span class="font-medium">{t.linkDialog.noTagsPath}</span>.
 				</p>
 			{/if}
 		</div>
 
 		<details class="text-sm">
-			<summary class="cursor-pointer text-slate-500 select-none">Mehr</summary>
+			<summary class="cursor-pointer text-slate-500 select-none">{t.linkDialog.more}</summary>
 			<div class="mt-3 grid gap-4">
 				<label class="grid gap-1.5">
-					<span class="font-medium">Beschreibung</span>
+					<span class="font-medium">{t.linkDialog.description}</span>
 					<input
 						name="description"
 						bind:value={description}
@@ -413,7 +410,7 @@
 					form={deleteFormId}
 					class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
 				>
-					Wirklich löschen?
+					{t.common.confirmDelete}
 				</button>
 			{:else if link}
 				<button
@@ -421,7 +418,7 @@
 					onclick={() => (confirmingDelete = true)}
 					class="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
 				>
-					Löschen
+					{t.common.delete}
 				</button>
 			{:else}
 				<span></span>
@@ -433,13 +430,13 @@
 					onclick={() => (open = false)}
 					class="rounded-lg px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
 				>
-					Abbrechen
+					{t.common.cancel}
 				</button>
 				<button
 					type="submit"
 					class="bg-brand-600 hover:bg-brand-700 rounded-lg px-4 py-2 text-sm font-medium text-white"
 				>
-					Speichern
+					{t.common.save}
 				</button>
 			</div>
 		</div>

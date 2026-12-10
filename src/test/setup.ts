@@ -13,6 +13,9 @@ vi.mock('$app/env/private', () => ({
 	get LINKIFY_DB() {
 		return process.env.LINKIFY_DB;
 	},
+	get LINKIFY_LANG() {
+		return process.env.LINKIFY_LANG;
+	},
 	get LINKIFY_INSECURE_TLS() {
 		return process.env.LINKIFY_INSECURE_TLS;
 	}
