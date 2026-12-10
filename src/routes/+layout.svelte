@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import Toaster from '#lib/components/Toaster.svelte';
 	import { setLocale, t } from '#lib/i18n/index.ts';
 	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
 
@@ -41,14 +42,17 @@
 		<header
 			class="sticky top-0 z-10 border-b border-slate-900/5 bg-slate-100/80 backdrop-blur dark:border-white/10 dark:bg-slate-950/80"
 		>
+			<!-- On a phone the search box gets a row of its own instead of being squeezed between the logo and five buttons. -->
 			<div
-				class="mx-auto flex items-center gap-3 px-4 py-3 {data.wide ? 'max-w-[112rem]' : 'max-w-6xl'}"
+				class="mx-auto flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 max-sm:gap-x-1 {data.wide
+					? 'max-w-[112rem]'
+					: 'max-w-6xl'}"
 			>
-				<a href="/" class="text-lg font-semibold tracking-tight whitespace-nowrap">
+				<a href="/" class="mr-auto text-lg font-semibold tracking-tight whitespace-nowrap sm:mr-0">
 					Linkify<span class="text-brand-500">+</span>
 				</a>
 
-				<div class="relative mx-auto w-full max-w-md">
+				<div class="relative order-last mx-auto w-full basis-full sm:order-none sm:max-w-md sm:basis-auto">
 					<svg
 						viewBox="0 0 24 24"
 						class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
@@ -64,8 +68,14 @@
 						type="search"
 						placeholder={t.header.search}
 						aria-label={t.header.searchLabel}
-						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm dark:border-slate-700 dark:bg-slate-900"
+						class="peer w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pr-9 pl-9 text-sm dark:border-slate-700 dark:bg-slate-900"
 					/>
+					<!-- The shortcut hint, only where there is a keyboard to press it on. -->
+					<kbd
+						aria-hidden="true"
+						class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-slate-300 px-1.5 font-sans text-xs text-slate-500 peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden dark:border-slate-700 dark:text-slate-400 [@media(hover:none)]:hidden"
+						>/</kbd
+					>
 				</div>
 
 				<!-- The one way into changing anything; outside it the page only launches links. -->
@@ -74,7 +84,7 @@
 					onclick={() => (ui.editMode = !ui.editMode)}
 					aria-pressed={ui.editMode}
 					title={t.header.editTitle}
-					class="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium
+					class="inline-flex h-10 items-center sm:h-9 gap-1.5 rounded-lg px-3 text-sm font-medium
 						{ui.editMode
 						? 'bg-brand-600 hover:bg-brand-700 text-white'
 						: 'hover:bg-slate-200 dark:hover:bg-slate-800'}"
@@ -97,7 +107,7 @@
 					onclick={() => ui.openSettingsDialog()}
 					aria-label={t.header.settings}
 					title={t.header.settings}
-					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+					class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
 						<path
@@ -112,7 +122,7 @@
 					onclick={() => ui.toggleTheme()}
 					aria-label={t.header.toggleTheme}
 					title={t.header.toggleTheme}
-					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+					class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					{#if ui.dark}
 						<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
@@ -133,7 +143,7 @@
 							type="submit"
 							aria-label={t.header.logout}
 							title={t.header.logout}
-							class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+							class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 						>
 							<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
 								<path d="M15 12H3m0 0 4-4m-4 4 4 4M10 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8" />
@@ -146,7 +156,7 @@
 				<div
 					class="border-brand-500/30 bg-brand-50 text-brand-900 dark:bg-brand-900/40 dark:text-brand-100 border-t"
 				>
-					<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+					<div class="mx-auto flex flex-wrap {data.wide ? 'max-w-[112rem]' : 'max-w-6xl'} items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
 						<span class="font-semibold">{t.header.editing}</span>
 						<span class="text-brand-800 dark:text-brand-200 max-sm:hidden">{t.header.editHint}</span>
 						<button
@@ -163,4 +173,6 @@
 	{/if}
 
 	{@render children()}
+
+	<Toaster />
 </div>

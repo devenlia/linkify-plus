@@ -10,12 +10,24 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ### Changed
 
+- On a phone the search box gets a row of its own below the logo and buttons, and the
+  header buttons are larger. The `/` shortcut is shown as a key hint instead of in the
+  placeholder, and only on devices with a keyboard.
+- Dialogs show that they are saving and confirm a save, creation or deletion with a
+  short message at the bottom of the screen.
 - One edit mode replaces the add menu, the hover pencils and the separate arrange mode.
   Outside it the dashboard only opens links. The **Edit** button turns it on: every
   link shows its pencil and can be dragged (or moved with buttons on touch screens),
   a click on a link edits it, each category gets edit and move controls and a
   "+ Link" tile, and "+ Category" and "Manage tags" are one click away. Categories
   sorted by name or clicks say so. **Done** or Esc leaves the mode.
+
+### Fixed
+
+- Focusing a form field on an iPhone no longer zooms the page in.
+- A save that failed on the server or never reached it closed the dialog and lost the
+  input. The dialog now stays open and says what went wrong.
+- A new order that could not be saved snapped back without a word; it is now reported.
 
 ## [0.3.1] - 2026-12-10
 
