@@ -10,9 +10,20 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ### Added
 
+- Subcategories: a category can sit inside another one, one level deep. Each
+  category chooses how its links are sorted: manually, by name, or by use.
+- Settings dialog with three layouts (Kacheln, Kompakt, Spalten), one or two
+  rows of "Häufig benutzt" or none, and the icon background option.
+- Logos with light and dark variants switch with the theme, and other icons get
+  a contrasting plate when they would vanish against the tile.
 - Contributing guide, code of conduct, security policy, issue and pull request
   templates, and Dependabot updates for dependencies, GitHub Actions and the
   Docker base image.
+
+### Changed
+
+- The compact layout with one-line tiles is the new default. The previous look
+  is still available as "Kacheln" in the settings.
 
 ### Security
 
