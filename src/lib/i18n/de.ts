@@ -28,7 +28,7 @@ export const de: Messages = {
 		orderFailed: 'Die neue Reihenfolge konnte nicht gespeichert werden.'
 	},
 	header: {
-		search: 'Suchen …  (Taste /)',
+		search: 'Suchen …',
 		searchLabel: 'Links durchsuchen',
 		add: 'Hinzufügen',
 		closeMenu: 'Menü schließen',
