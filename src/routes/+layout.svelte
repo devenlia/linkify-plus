@@ -109,6 +109,7 @@
 					type="button"
 					onclick={() => ui.toggleTheme()}
 					aria-label={t.header.toggleTheme}
+					title={t.header.toggleTheme}
 					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					{#if ui.dark}
@@ -129,6 +130,7 @@
 						<button
 							type="submit"
 							aria-label={t.header.logout}
+							title={t.header.logout}
 							class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 						>
 							<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">

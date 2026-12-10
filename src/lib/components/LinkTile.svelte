@@ -38,7 +38,7 @@
 			? 'flex-col gap-2 rounded-tile p-3 text-center shadow-sm ring-1 ring-slate-900/5 hover:-translate-y-0.5 hover:shadow-md dark:ring-white/10 bg-white dark:bg-slate-900'
 			: variant === 'compact'
 				? 'h-11 gap-2.5 rounded-lg px-2.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-900/20 dark:ring-white/10 dark:hover:ring-white/25 bg-white dark:bg-slate-900'
-				: 'gap-2 rounded-md px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800'
+				: 'gap-2.5 rounded-md px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800'
 	);
 	/** Room on the right for the pencil and, on touch, the move buttons. */
 	const reserve = $derived(
@@ -114,6 +114,7 @@
 			type="button"
 			onclick={() => onedit(link)}
 			aria-label={t.tile.edit(link.name)}
+			title={t.tile.edit(link.name)}
 			class="absolute grid place-items-center rounded-full bg-slate-800 text-white shadow-md hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900
 				{variant === 'tile' ? '-top-2 -right-2 size-7' : 'top-1/2 right-1.5 size-7 -translate-y-1/2'}"
 		>

@@ -15,8 +15,15 @@
 	let {
 		open = $bindable(),
 		category,
-		categories = []
-	}: { open: boolean; category: CategoryView | null; categories?: Category[] } = $props();
+		categories = [],
+		defaultParentId = null
+	}: {
+		open: boolean;
+		category: CategoryView | null;
+		categories?: Category[];
+		/** Parent to preselect for a new category, from a category's "+" button. */
+		defaultParentId?: number | null;
+	} = $props();
 
 	const uid = $props.id();
 	const deleteFormId = `category-delete-${uid}`;
@@ -53,7 +60,8 @@
 			name = category?.name ?? '';
 			icon = category?.icon ?? '';
 			iconSvg = category?.iconSvg ?? null;
-			parentId = category?.parentId ? String(category.parentId) : '';
+			const preset = category ? category.parentId : defaultParentId;
+			parentId = preset ? String(preset) : '';
 			sortMode = category?.sortMode ?? 'manual';
 			dialog.showModal();
 			nameInput?.focus();
@@ -100,6 +108,7 @@
 					type="button"
 					onclick={() => (pickerOpen = true)}
 					aria-label={t.categoryDialog.pickIcon}
+					title={t.categoryDialog.pickIcon}
 					class="grid size-[38px] place-items-center rounded-lg border border-slate-300 bg-white hover:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
 				>
 					{#if iconSvg || icon}

@@ -280,16 +280,32 @@
 					type="button"
 					onclick={() => ui.openCategoryDialog(category)}
 					aria-label={t.dashboard.editCategory(name)}
+					title={t.dashboard.editCategory(name)}
 					class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 				>
 					<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
 						<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
 					</svg>
 				</button>
+				{#if category.parentId === null && !ui.filtering}
+					<!-- Subcategories go one level deep, so only top-level categories offer this. -->
+					<button
+						type="button"
+						onclick={() => ui.openCategoryDialog(null, category.id)}
+						aria-label={t.dashboard.addSubcategoryTo(name)}
+						title={t.dashboard.addSubcategoryTo(name)}
+						class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+					>
+						<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M12 5v14M5 12h14" />
+						</svg>
+					</button>
+				{/if}
 				<button
 					type="button"
 					onclick={() => moveCategory(category, -1)}
 					aria-label={t.dashboard.categoryUp}
+					title={t.dashboard.categoryUp}
 					class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 					>↑</button
 				>
@@ -297,6 +313,7 @@
 					type="button"
 					onclick={() => moveCategory(category, 1)}
 					aria-label={t.dashboard.categoryDown}
+					title={t.dashboard.categoryDown}
 					class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 					>↓</button
 				>
@@ -330,7 +347,7 @@
 	{@const manual = !group.category || group.category.sortMode === 'manual'}
 	<div
 		class="{layout === 'columns'
-			? 'flex min-h-8 flex-col'
+			? 'flex min-h-8 flex-col gap-1'
 			: layout === 'compact'
 				? `tile-grid-compact min-h-14 ${ui.editMode ? 'max-sm:grid-cols-1' : ''}`
 				: 'tile-grid min-h-24'} rounded-xl p-1 {draggingId !== null
@@ -364,6 +381,7 @@
 							type="button"
 							onclick={() => nudge(link, -1)}
 							aria-label={t.dashboard.linkEarlier(link.name)}
+							title={t.dashboard.linkEarlier(link.name)}
 							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900 [@media(hover:none)]:size-7"
 							>{@render arrow(-1)}</button
 						>
@@ -371,6 +389,7 @@
 							type="button"
 							onclick={() => nudge(link, 1)}
 							aria-label={t.dashboard.linkLater(link.name)}
+							title={t.dashboard.linkLater(link.name)}
 							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900 [@media(hover:none)]:size-7"
 							>{@render arrow(1)}</button
 						>
@@ -384,6 +403,7 @@
 				type="button"
 				onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
 				aria-label={t.dashboard.addLinkTo(group.category?.name ?? t.dashboard.uncategorized)}
+				title={t.dashboard.addLinkTo(group.category?.name ?? t.dashboard.uncategorized)}
 				class="hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300 flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 text-sm font-medium text-slate-600 transition dark:border-slate-700 dark:text-slate-400
 					{variant === 'tile' ? 'min-h-20' : variant === 'compact' ? 'h-11' : 'h-9'}"
 			>
@@ -447,11 +467,11 @@
 		</section>
 	{/if}
 
-	<div class={layout === 'columns' ? 'columns-1 gap-3 sm:columns-2 lg:columns-3 xl:columns-4' : ''}>
+	<div class={layout === 'columns' ? 'columns-1 gap-4 sm:columns-2 lg:columns-3 xl:columns-4' : ''}>
 		{#each groups as group (group.category?.id ?? 0)}
 			<section
 				class={layout === 'columns'
-					? 'mb-3 break-inside-avoid rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10'
+					? 'mb-4 break-inside-avoid rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10'
 					: layout === 'compact'
 						? 'mb-5'
 						: 'mb-8'}
@@ -465,7 +485,7 @@
 				{#each group.children as child (child.category?.id)}
 					<section
 						class={layout === 'columns'
-							? 'mt-1.5 border-t border-slate-200 pt-1.5 dark:border-slate-800'
+							? 'mt-3 border-t border-slate-200 pt-3 dark:border-slate-800'
 							: 'mt-3 ml-2 border-l border-slate-300 pl-3 dark:border-slate-700'}
 						aria-labelledby="group-{child.category?.id}"
 					>
@@ -526,6 +546,7 @@
 	bind:open={ui.categoryDialog.open}
 	category={ui.categoryDialog.category}
 	categories={data.categories}
+	defaultParentId={ui.categoryDialog.parentId}
 />
 <TagDialog bind:open={ui.tagDialogOpen} tags={data.tags} />
 <SettingsDialog bind:open={ui.settingsDialogOpen} {settings} />

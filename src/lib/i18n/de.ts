@@ -32,6 +32,7 @@ export const de: Messages = {
 		frequent: 'Häufig benutzt',
 		editCategory: (name) => `Kategorie ${name} bearbeiten`,
 		addLinkTo: (name) => `Link in ${name} anlegen`,
+		addSubcategoryTo: (name) => `Unterkategorie in ${name} anlegen`,
 		categoryUp: 'Kategorie nach oben',
 		categoryDown: 'Kategorie nach unten',
 		linkEarlier: (name) => `${name} nach vorne`,

@@ -95,6 +95,7 @@
 								type="button"
 								onclick={() => (palette = palette === tag.id ? null : tag.id)}
 								aria-label={t.tagDialog.changeColor(tag.name)}
+								title={t.tagDialog.changeColor(tag.name)}
 								class="size-7 shrink-0 rounded-full ring-1 ring-slate-900/10 dark:ring-white/20"
 								style="background: {tag.color}"
 							></button>
@@ -144,6 +145,7 @@
 										type="button"
 										onclick={(event) => pickColor(event, color)}
 										aria-label={t.tagDialog.color(color)}
+										title={t.tagDialog.color(color)}
 										class="size-6 rounded-full ring-1 ring-slate-900/10 dark:ring-white/20
 											{color === tag.color ? 'ring-2 ring-slate-900 dark:ring-white' : ''}"
 										style="background: {color}"

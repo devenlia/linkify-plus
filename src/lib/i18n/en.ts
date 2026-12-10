@@ -34,6 +34,7 @@ export const en = {
 		frequent: 'Frequently used',
 		editCategory: (name: string) => `Edit category ${name}`,
 		addLinkTo: (name: string) => `Add link to ${name}`,
+		addSubcategoryTo: (name: string) => `Add subcategory to ${name}`,
 		categoryUp: 'Move category up',
 		categoryDown: 'Move category down',
 		linkEarlier: (name: string) => `Move ${name} earlier`,

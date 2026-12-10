@@ -22,9 +22,10 @@ class UiState {
 		link: null,
 		categoryId: null
 	});
-	categoryDialog = $state<{ open: boolean; category: CategoryView | null }>({
+	categoryDialog = $state<{ open: boolean; category: CategoryView | null; parentId: number | null }>({
 		open: false,
-		category: null
+		category: null,
+		parentId: null
 	});
 	tagDialogOpen = $state(false);
 	settingsDialogOpen = $state(false);
@@ -39,8 +40,9 @@ class UiState {
 		this.linkDialog = { open: true, link, categoryId };
 	}
 
-	openCategoryDialog(category: CategoryView | null = null): void {
-		this.categoryDialog = { open: true, category };
+	/** `parentId` preselects the parent when creating a subcategory. */
+	openCategoryDialog(category: CategoryView | null = null, parentId: number | null = null): void {
+		this.categoryDialog = { open: true, category, parentId };
 	}
 
 	openTagDialog(): void {
