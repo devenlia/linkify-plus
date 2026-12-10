@@ -8,6 +8,8 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
 ### Added
 
 - In edit mode every top-level category has a **+** that creates a subcategory inside it.
@@ -182,7 +184,8 @@ First public release.
 - Multi-arch Docker image (`linux/amd64`, `linux/arm64`) published to Docker
   Hub on every GitHub release.
 
-[Unreleased]: https://github.com/devenlia/linkify-plus/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/devenlia/linkify-plus/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/devenlia/linkify-plus/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/devenlia/linkify-plus/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/devenlia/linkify-plus/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/devenlia/linkify-plus/compare/v0.1.1...v0.2.0
