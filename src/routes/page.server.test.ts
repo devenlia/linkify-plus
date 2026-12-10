@@ -1,11 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { actions, load } from './+page.server';
-import { categoryExists, createCategory, listCategories } from '$lib/server/db/categories';
-import { createLink, getLink, listLinks } from '$lib/server/db/links';
-import type { LinkView } from '$lib/types';
-import { getUiSettings } from '$lib/server/db/settings';
-import { createTag, getTag, listTags } from '$lib/server/db/tags';
+import { categoryExists, createCategory, listCategories } from '#lib/server/db/categories.ts';
+import { createLink, getLink, listLinks } from '#lib/server/db/links.ts';
+import type { LinkView } from '#lib/types.ts';
+import { getUiSettings } from '#lib/server/db/settings.ts';
+import { createTag, getTag, listTags } from '#lib/server/db/tags.ts';
 import {
 	html,
 	image,

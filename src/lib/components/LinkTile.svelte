@@ -1,7 +1,7 @@
 <script lang="ts">
 	import LinkIcon from './LinkIcon.svelte';
-	import { countClick, ui } from '$lib/stores/ui.svelte';
-	import { tagColor, type LinkView } from '$lib/types';
+	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
+	import { tagColor, type LinkView } from '#lib/types.ts';
 
 	let {
 		link,

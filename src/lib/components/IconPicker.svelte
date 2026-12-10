@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { IconMarkup } from '$lib/types';
+	import type { IconMarkup } from '#lib/types.ts';
 
 	let {
 		open = $bindable(),

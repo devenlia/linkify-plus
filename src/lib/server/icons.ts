@@ -7,7 +7,7 @@
  * 4.8 MB of path data that no browser should ever download in full. The client
  * only ever sees search results and the handful of icons actually in use.
  */
-import type { IconMarkup } from '$lib/types';
+import type { IconMarkup } from '#lib/types.ts';
 import lucideRaw from '@iconify-json/lucide/icons.json?raw';
 import simpleRaw from '@iconify-json/simple-icons/icons.json?raw';
 

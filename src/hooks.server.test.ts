@@ -1,7 +1,7 @@
 import { isRedirect, type RequestEvent } from '@sveltejs/kit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handle } from './hooks.server';
-import { createSessionToken, SESSION_COOKIE } from '$lib/server/auth';
+import { createSessionToken, SESSION_COOKIE } from '#lib/server/auth.ts';
 import { thrown } from './test/helpers';
 
 function run(path: string, { method = 'GET', cookie }: { method?: string; cookie?: string } = {}) {

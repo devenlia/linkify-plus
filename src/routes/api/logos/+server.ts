@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { searchLogos } from '$lib/server/logos';
+import { searchLogos } from '#lib/server/logos.ts';
 import type { RequestHandler } from './$types';
 
 /**

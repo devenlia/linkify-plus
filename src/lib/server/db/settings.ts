@@ -1,4 +1,4 @@
-import { parseUiSettings, type UiSettings } from '$lib/types';
+import { parseUiSettings, type UiSettings } from '#lib/types.ts';
 import { db, tx } from './index';
 
 export function getSetting(key: string): string | undefined {

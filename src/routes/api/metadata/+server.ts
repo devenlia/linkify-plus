@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { normalizeUrl, resolveSite } from '$lib/server/favicon';
+import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
 import type { RequestHandler } from './$types';
 
 /** Powers the live title/icon preview while typing a URL in the link dialog. */
