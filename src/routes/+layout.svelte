@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import Toaster from '#lib/components/Toaster.svelte';
 	import { setLocale, t } from '#lib/i18n/index.ts';
 	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
 
@@ -212,4 +213,6 @@
 	{/if}
 
 	{@render children()}
+
+	<Toaster />
 </div>
