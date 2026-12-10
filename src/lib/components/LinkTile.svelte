@@ -33,6 +33,9 @@
 		ondragend?: (event: DragEvent) => void;
 	} = $props();
 
+	/** The name leads: tiles cut long names off, and this is where they can be read in full. */
+	const tooltip = $derived(`${link.name}\n${link.description || link.url}`);
+
 	const shape = $derived(
 		variant === 'tile'
 			? 'flex-col gap-2 rounded-tile p-3 text-center shadow-sm ring-1 ring-slate-900/5 hover:-translate-y-0.5 hover:shadow-md dark:ring-white/10 bg-white dark:bg-slate-900'
@@ -62,7 +65,7 @@
 		href={link.url}
 		target="_blank"
 		rel="noopener noreferrer"
-		title={link.description || link.url}
+		title={tooltip}
 		onclick={(event) => {
 			// While editing, a link is something to change, not to open.
 			if (ui.editMode && onedit) {

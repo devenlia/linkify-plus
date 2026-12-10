@@ -94,21 +94,21 @@
 								loading="lazy"
 								class="size-8 object-contain"
 							/>
-							<span class="line-clamp-2 text-center text-[10px] leading-tight text-slate-500">
+							<span class="line-clamp-2 text-center text-[10px] leading-tight text-slate-500 dark:text-slate-400">
 								{label(name)}
 							</span>
 						</button>
 					{/each}
 				</div>
 			{:else if loading}
-				<p class="py-8 text-center text-sm text-slate-500">{t.common.searching}</p>
+				<p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{t.common.searching}</p>
 			{:else}
-				<p class="py-8 text-center text-sm text-slate-500">{t.logoPicker.noResults(query)}</p>
+				<p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{t.logoPicker.noResults(query)}</p>
 			{/if}
 		</div>
 
 		<div
-			class="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400 dark:border-slate-800"
+			class="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400 dark:border-slate-800"
 		>
 			{t.logoPicker.credits}
 		</div>

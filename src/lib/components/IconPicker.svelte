@@ -105,7 +105,7 @@
 				<button
 					type="button"
 					onclick={() => pick(null)}
-					class="ml-auto rounded-lg px-2.5 py-1 text-xs text-slate-500 underline underline-offset-2"
+					class="ml-auto rounded-lg px-2.5 py-1 text-xs text-slate-500 dark:text-slate-400 underline underline-offset-2"
 				>
 					{t.iconPicker.none}
 				</button>
@@ -127,16 +127,16 @@
 					{/each}
 				</div>
 			{:else if loading}
-				<p class="py-8 text-center text-sm text-slate-500">{t.common.searching}</p>
+				<p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{t.common.searching}</p>
 			{:else}
-				<p class="py-8 text-center text-sm text-slate-500">
+				<p class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
 					{t.iconPicker.noResults(query)}
 				</p>
 			{/if}
 		</div>
 
 		<div
-			class="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400 dark:border-slate-800"
+			class="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400 dark:border-slate-800"
 		>
 			{t.iconPicker.credits}
 		</div>

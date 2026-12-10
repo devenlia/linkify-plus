@@ -327,14 +327,14 @@
 		{:else}
 			<h3
 				id="group-{id}"
-				class="text-xs font-semibold text-slate-500 {layout === 'columns'
+				class="text-xs font-semibold text-slate-600 dark:text-slate-400 {layout === 'columns'
 					? 'px-1.5 tracking-wide uppercase'
 					: ''}"
 			>
 				{name}
 			</h3>
 		{/if}
-		<span class="text-xs text-slate-400" aria-hidden="true">
+		<span class="text-xs text-slate-600 dark:text-slate-400" aria-hidden="true">
 			{group.links.length + group.children.reduce((sum, child) => sum + child.links.length, 0)}
 		</span>
 
@@ -531,7 +531,7 @@
 				<button
 					type="button"
 					onclick={() => ui.reset()}
-					class="ml-1 text-xs text-slate-500 underline underline-offset-2"
+					class="ml-1 text-xs text-slate-600 dark:text-slate-400 underline underline-offset-2"
 				>
 					{t.dashboard.resetFilter}
 				</button>
@@ -543,7 +543,7 @@
 		<section class="mb-6" aria-labelledby="group-frequent">
 			<h2
 				id="group-frequent"
-				class="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase"
+				class="mb-2 text-xs font-semibold tracking-wider text-slate-600 dark:text-slate-400 uppercase"
 			>
 				{t.dashboard.frequent}
 			</h2>
@@ -591,7 +591,7 @@
 
 	{#if !data.links.length && !ui.editMode}
 		<div class="rounded-2xl bg-white p-10 text-center dark:bg-slate-900">
-			<p class="text-slate-500">{t.dashboard.noLinks}</p>
+			<p class="text-slate-600 dark:text-slate-400">{t.dashboard.noLinks}</p>
 			<button
 				type="button"
 				onclick={() => {
@@ -604,7 +604,7 @@
 			</button>
 		</div>
 	{:else if !visible.length && ui.filtering}
-		<p class="py-10 text-center text-slate-500">
+		<p class="py-10 text-center text-slate-600 dark:text-slate-400">
 			{#if ui.query.trim()}
 				{t.dashboard.noMatches(ui.query.trim())}
 			{:else}

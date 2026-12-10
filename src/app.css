@@ -11,7 +11,8 @@
 	--color-brand-300: #67e8f9;
 	--color-brand-400: #22d3ee;
 	--color-brand-500: #06b6d4;
-	--color-brand-600: #0891b2;
+	/* Darker than Tailwind's cyan-600 (3.7:1), so white button text reaches 4.5:1. */
+	--color-brand-600: #0b7f9c;
 	--color-brand-700: #0e7490;
 	--color-brand-800: #155e75;
 	--color-brand-900: #164e63;
@@ -34,6 +35,11 @@
 
 	:focus-visible {
 		@apply outline-brand-500 outline-2 outline-offset-2;
+	}
+
+	/* A field already has a border: the ring sits on it instead of floating beside it. */
+	:is(input, select, textarea):focus-visible {
+		@apply outline-offset-0;
 	}
 }
 

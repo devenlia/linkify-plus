@@ -58,7 +58,7 @@
 	<label
 		class="has-focus-visible:outline-brand-500 cursor-pointer rounded-md px-2.5 py-1 text-sm transition has-focus-visible:outline-2 {checked
 			? 'bg-white font-semibold text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-			: 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-100'}"
+			: 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}"
 	>
 		<input type="radio" {name} {value} {checked} onchange={onpick} class="sr-only" />
 		{label}
@@ -95,7 +95,7 @@
 		<fieldset class="flex flex-wrap items-center justify-between gap-2">
 			<legend class="float-left text-sm font-medium">
 				{t.settings.plates}
-				<span class="block text-xs font-normal text-slate-500">
+				<span class="block text-xs font-normal text-slate-500 dark:text-slate-400">
 					{t.settings.platesHint}
 				</span>
 			</legend>
