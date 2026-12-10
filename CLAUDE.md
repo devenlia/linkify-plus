@@ -17,6 +17,7 @@ docker compose up -d --build     # needs LINKIFY_PASSWORD and ORIGIN in .env
 ```
 
 CI runs `check`, `test`, `build` and the Playwright suite; a fix should come with a test that fails without it.
+User-visible changes get a line under `Unreleased` in `CHANGELOG.md`; contributor-facing docs live in `CONTRIBUTING.md` and `SECURITY.md`.
 
 **Node 24+ is mandatory** (`engine-strict=true`). The app uses the built-in `node:sqlite`, which is the reason the project has zero runtime dependencies and the Docker image needs no compiler.
 

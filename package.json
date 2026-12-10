@@ -2,6 +2,23 @@
 	"name": "linkify-plus",
 	"private": true,
 	"version": "0.2.0",
+	"description": "A small self-hosted start page for the tools and sites you use every day.",
+	"keywords": [
+		"dashboard",
+		"homelab",
+		"self-hosted",
+		"startpage",
+		"bookmarks",
+		"sveltekit"
+	],
+	"homepage": "https://github.com/devenlia/linkify-plus#readme",
+	"bugs": "https://github.com/devenlia/linkify-plus/issues",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/devenlia/linkify-plus.git"
+	},
+	"license": "MIT",
+	"author": "Jannis Machowetz - Devenlia IT & Software",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
