@@ -4,8 +4,10 @@ import {
 	iconModeOf,
 	isIconifyId,
 	isImageUrl,
+	sortLinks,
 	TAG_COLORS,
-	tagColor
+	tagColor,
+	type Link
 } from './types';
 
 describe('iconModeOf', () => {
@@ -70,5 +72,22 @@ describe('faviconErrorMessage', () => {
 	it('falls back for codes stored by a newer or older version', () => {
 		// The column is plain TEXT, so anything can come back from the database.
 		expect(faviconErrorMessage('bogus' as never)).toBe(faviconErrorMessage('network'));
+	});
+});
+
+describe('sortLinks', () => {
+	const link = (name: string, clickCount: number) => ({ name, clickCount }) as Link;
+	const links = [link('beta', 1), link('Ärger', 5), link('alpha', 5)];
+
+	it('keeps the stored order in manual mode', () => {
+		expect(sortLinks(links, 'manual').map((entry) => entry.name)).toEqual(['beta', 'Ärger', 'alpha']);
+	});
+
+	it('sorts by name the German way, case-insensitively', () => {
+		expect(sortLinks(links, 'name').map((entry) => entry.name)).toEqual(['alpha', 'Ärger', 'beta']);
+	});
+
+	it('puts the most used first and breaks ties by name', () => {
+		expect(sortLinks(links, 'clicks').map((entry) => entry.name)).toEqual(['alpha', 'Ärger', 'beta']);
 	});
 });

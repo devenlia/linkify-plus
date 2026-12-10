@@ -4,7 +4,32 @@ export type Category = {
 	/** Iconify id such as `lucide:server`, or a legacy emoji from before. */
 	icon: string | null;
 	sortIndex: number;
+	/** Set for a subcategory. Only one level deep: a parent never has a parent. */
+	parentId: number | null;
+	/** How the links inside are ordered. */
+	sortMode: SortMode;
 };
+
+export const SORT_MODES = ['manual', 'name', 'clicks'] as const;
+export type SortMode = (typeof SORT_MODES)[number];
+
+export const SORT_MODE_LABELS: Record<SortMode, string> = {
+	manual: 'Manuell',
+	name: 'Name (A–Z)',
+	clicks: 'Meistgenutzt'
+};
+
+export const isSortMode = (value: unknown): value is SortMode =>
+	SORT_MODES.includes(value as SortMode);
+
+const byName = (a: Link, b: Link) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' });
+
+/** Display order of one category's links. `manual` keeps the stored order. */
+export function sortLinks<T extends Link>(links: T[], mode: SortMode): T[] {
+	if (mode === 'name') return links.toSorted(byName);
+	if (mode === 'clicks') return links.toSorted((a, b) => b.clickCount - a.clickCount || byName(a, b));
+	return links;
+}
 
 /** Everything needed to draw one icon, resolved on the server. */
 export type IconMarkup = { id: string; body: string; viewBox: string };
@@ -15,8 +40,54 @@ export type IconMarkup = { id: string; body: string; viewBox: string };
  */
 export type CategoryView = Category & { iconSvg: IconMarkup | null };
 
+/**
+ * Logo files for each theme, for logos that ship a light and a dark variant.
+ * Resolved on the server from the logo index.
+ */
+export type ThemedLogo = { light: string; dark: string };
+
 /** A link plus its resolved icon-library markup, for the same reason. */
-export type LinkView = Link & { iconSvg: IconMarkup | null };
+export type LinkView = Link & { iconSvg: IconMarkup | null; themedLogo?: ThemedLogo | null };
+
+/** Dashboard presentation, stored per instance in the `settings` table. */
+export type Layout = 'comfortable' | 'compact' | 'columns';
+export type UiSettings = {
+	layout: Layout;
+	/** Rows of "Häufig benutzt"; 0 hides the section. */
+	frequentRows: 0 | 1 | 2;
+	/** `auto` puts a contrasting plate behind image icons that would vanish. */
+	iconPlates: 'auto' | 'off';
+};
+
+export const DEFAULT_UI_SETTINGS: UiSettings = {
+	layout: 'compact',
+	frequentRows: 1,
+	iconPlates: 'auto'
+};
+
+export const LAYOUT_LABELS: Record<Layout, string> = {
+	comfortable: 'Kacheln',
+	compact: 'Kompakt',
+	columns: 'Spalten'
+};
+
+/** Fills gaps and drops anything invalid, so a bad stored value never breaks the page. */
+export function parseUiSettings(raw: Partial<Record<keyof UiSettings, unknown>>): UiSettings {
+	const layout = raw.layout;
+	const rows = Number(raw.frequentRows);
+	const plates = raw.iconPlates;
+	return {
+		layout:
+			layout === 'comfortable' || layout === 'compact' || layout === 'columns'
+				? layout
+				: DEFAULT_UI_SETTINGS.layout,
+		frequentRows:
+			raw.frequentRows !== undefined && raw.frequentRows !== '' && (rows === 0 || rows === 1 || rows === 2)
+				? (rows as UiSettings['frequentRows'])
+				: DEFAULT_UI_SETTINGS.frequentRows,
+		iconPlates: plates === 'auto' || plates === 'off' ? plates : DEFAULT_UI_SETTINGS.iconPlates
+	};
+}
 
 /** How a link gets its icon. Derived from `iconOverride`, never stored. */
 export type IconMode = 'auto' | 'icon' | 'logo';

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { actions, load } from './+page.server';
 import { categoryExists, createCategory, listCategories } from '$lib/server/db/categories';
 import { createLink, getLink, listLinks } from '$lib/server/db/links';
+import type { LinkView } from '$lib/types';
+import { getUiSettings } from '$lib/server/db/settings';
 import { createTag, getTag, listTags } from '$lib/server/db/tags';
 import {
 	html,
@@ -57,6 +59,17 @@ describe('load', () => {
 		expect(data.categories[0].iconSvg?.id).toBe('lucide:server');
 		expect(data.links[0].iconSvg?.id).toBe('lucide:database');
 		expect(data.tags).toHaveLength(1);
+		expect(data.settings).toEqual(getUiSettings());
+	});
+
+	it('resolves the theme variants of a library logo', async () => {
+		createLink(linkInput({ iconOverride: 'logo:github' }));
+		createLink(linkInput({ name: 'Jellyfin', iconOverride: 'logo:jellyfin' }));
+
+		const data = (await load({} as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
+		const byName = (name: string) => (data.links as LinkView[]).find((link) => link.name === name);
+		expect(byName('Grafana')?.themedLogo).toEqual({ light: 'github', dark: 'github-light' });
+		expect(byName('Jellyfin')?.themedLogo).toBeNull();
 	});
 });
 
@@ -208,11 +221,49 @@ describe('categories', () => {
 		expect((await fails('updateCategory', { id: '4711', name: 'Ghost' })).status).toBe(404);
 	});
 
+	it('nest one level deep and keep a sort mode', async () => {
+		const parent = createCategory('Medien', null);
+		await act('createCategory', { name: 'Downloads', parentId: String(parent), sortMode: 'name' });
+		const child = listCategories().find((category) => category.name === 'Downloads')!;
+		expect(child).toMatchObject({ parentId: parent, sortMode: 'name' });
+
+		// A subcategory cannot take children of its own …
+		const nested = await fails('createCategory', { name: 'Tiefer', parentId: String(child.id) });
+		expect(nested.status).toBe(400);
+		// … and a parent cannot become a subcategory.
+		const other = createCategory('Infra', null);
+		const moved = await fails('updateCategory', {
+			id: String(parent),
+			name: 'Medien',
+			parentId: String(other)
+		});
+		expect(moved.status).toBe(400);
+		expect(listCategories().find((category) => category.id === parent)?.parentId).toBeNull();
+	});
+
+	it('ignore an unknown parent, itself as parent and an unknown sort mode', async () => {
+		const id = createCategory('A', null);
+		await act('updateCategory', { id: String(id), name: 'A', parentId: String(id), sortMode: 'x' });
+		expect(listCategories()[0]).toMatchObject({ parentId: null, sortMode: 'manual' });
+		await act('createCategory', { name: 'B', parentId: '4711' });
+		expect(listCategories().find((category) => category.name === 'B')?.parentId).toBeNull();
+	});
+
 	it('leave their links in place when deleted', async () => {
 		const category = createCategory('Media', null);
 		const id = createLink(linkInput({ categoryId: category }));
 		await act('deleteCategory', { id: String(category) });
 		expect(getLink(id)?.categoryId).toBeNull();
+	});
+});
+
+describe('settings', () => {
+	it('are saved, and invalid values fall back to the defaults', async () => {
+		await act('saveSettings', { layout: 'columns', frequentRows: '0', iconPlates: 'off' });
+		expect(getUiSettings()).toEqual({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
+
+		await act('saveSettings', { layout: 'huge', frequentRows: '9', iconPlates: 'maybe' });
+		expect(getUiSettings()).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
 	});
 });
 

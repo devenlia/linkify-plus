@@ -3,12 +3,20 @@
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import CategoryIcon from './CategoryIcon.svelte';
 	import IconPicker from './IconPicker.svelte';
-	import type { CategoryView, IconMarkup } from '$lib/types';
+	import {
+		SORT_MODE_LABELS,
+		SORT_MODES,
+		type Category,
+		type CategoryView,
+		type IconMarkup,
+		type SortMode
+	} from '$lib/types';
 
 	let {
 		open = $bindable(),
-		category
-	}: { open: boolean; category: CategoryView | null } = $props();
+		category,
+		categories = []
+	}: { open: boolean; category: CategoryView | null; categories?: Category[] } = $props();
 
 	const uid = $props.id();
 	const deleteFormId = `category-delete-${uid}`;
@@ -25,6 +33,17 @@
 	let icon = $state('');
 	let iconSvg = $state<IconMarkup | null>(null);
 	let pickerOpen = $state(false);
+	let parentId = $state('');
+	let sortMode = $state<SortMode>('manual');
+
+	/** Only top-level categories can take children, and never itself. */
+	const parents = $derived(
+		categories.filter((entry) => entry.parentId === null && entry.id !== category?.id)
+	);
+	/** A category with children of its own has to stay at the top. */
+	const hasChildren = $derived(
+		category ? categories.some((entry) => entry.parentId === category.id) : false
+	);
 
 	$effect(() => {
 		if (!dialog) return;
@@ -34,6 +53,8 @@
 			name = category?.name ?? '';
 			icon = category?.icon ?? '';
 			iconSvg = category?.iconSvg ?? null;
+			parentId = category?.parentId ? String(category.parentId) : '';
+			sortMode = category?.sortMode ?? 'manual';
 			dialog.showModal();
 			nameInput?.focus();
 		} else if (!open && dialog.open) {
@@ -106,6 +127,41 @@
 			</label>
 		</div>
 
+		<!-- Labelled by id, not by wrapping: a wrapping label would also take the
+		     option texts into the name ("Name (A–Z)" then matches "Name"). -->
+		<div class="grid gap-1.5 text-sm">
+			<label for="category-parent-{uid}" class="font-medium">Unterkategorie von</label>
+			<select
+				id="category-parent-{uid}"
+				name="parentId"
+				bind:value={parentId}
+				disabled={hasChildren}
+				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950"
+			>
+				<option value="">Keiner (oberste Ebene)</option>
+				{#each parents as parent (parent.id)}
+					<option value={String(parent.id)}>{parent.name}</option>
+				{/each}
+			</select>
+			{#if hasChildren}
+				<span class="text-xs text-slate-500">Hat selbst Unterkategorien und bleibt deshalb oben.</span>
+			{/if}
+		</div>
+
+		<div class="grid gap-1.5 text-sm">
+			<label for="category-sort-{uid}" class="font-medium">Links sortieren</label>
+			<select
+				id="category-sort-{uid}"
+				name="sortMode"
+				bind:value={sortMode}
+				class="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
+			>
+				{#each SORT_MODES as mode (mode)}
+					<option value={mode}>{SORT_MODE_LABELS[mode]}</option>
+				{/each}
+			</select>
+		</div>
+
 		{#if error}<p class="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>{/if}
 
 		<div class="mt-2 flex items-center justify-between gap-3">
@@ -125,7 +181,7 @@
 					type="button"
 					onclick={() => (confirmingDelete = true)}
 					class="rounded-lg px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-					title="Die Links bleiben erhalten und rutschen nach „Ohne Kategorie“."
+					title="Die Links bleiben erhalten und rutschen nach „Ohne Kategorie“, Unterkategorien rücken nach oben."
 				>
 					Löschen
 				</button>

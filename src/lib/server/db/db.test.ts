@@ -22,7 +22,7 @@ import {
 	updateLink,
 	type LinkInput
 } from './links';
-import { getSetting, setSetting } from './settings';
+import { getSetting, getUiSettings, saveUiSettings, setSetting } from './settings';
 import {
 	createTag,
 	deleteTag,
@@ -49,7 +49,7 @@ beforeEach(resetDb);
 describe('migrations', () => {
 	it('bring a fresh database to the latest version', () => {
 		const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
-		expect(user_version).toBe(3);
+		expect(user_version).toBe(4);
 	});
 
 	it('leave foreign keys switched on', () => {
@@ -76,16 +76,51 @@ describe('categories', () => {
 		const a = createCategory('A', null);
 		const b = createCategory('B', 'lucide:server');
 		expect(listCategories()).toEqual([
-			{ id: a, name: 'A', icon: null, sortIndex: 0 },
-			{ id: b, name: 'B', icon: 'lucide:server', sortIndex: 1 }
+			{ id: a, name: 'A', icon: null, sortIndex: 0, parentId: null, sortMode: 'manual' },
+			{ id: b, name: 'B', icon: 'lucide:server', sortIndex: 1, parentId: null, sortMode: 'manual' }
 		]);
+	});
+
+	it('list every parent followed by its own subcategories', () => {
+		const a = createCategory('A', null);
+		const b = createCategory('B', null);
+		createCategory({ name: 'B1', icon: null, parentId: b, sortMode: 'manual' });
+		createCategory({ name: 'A1', icon: null, parentId: a, sortMode: 'name' });
+		createCategory({ name: 'A2', icon: null, parentId: a, sortMode: 'manual' });
+		expect(listCategories().map((category) => category.name)).toEqual(['A', 'A1', 'A2', 'B', 'B1']);
+		expect(listCategories()[1]).toMatchObject({ parentId: a, sortMode: 'name', sortIndex: 0 });
+	});
+
+	it('append a category moved to another parent at the end of its new siblings', () => {
+		const a = createCategory('A', null);
+		createCategory({ name: 'A1', icon: null, parentId: a, sortMode: 'manual' });
+		const moved = createCategory('B', null);
+		updateCategory(moved, { name: 'B', icon: null, parentId: a, sortMode: 'clicks' });
+		expect(listCategories().find((category) => category.id === moved)).toMatchObject({
+			parentId: a,
+			sortIndex: 1,
+			sortMode: 'clicks'
+		});
+	});
+
+	it('promote subcategories when their parent is deleted', () => {
+		const a = createCategory('A', null);
+		const child = createCategory({ name: 'A1', icon: null, parentId: a, sortMode: 'manual' });
+		deleteCategory(a);
+		expect(listCategories()).toMatchObject([{ id: child, parentId: null }]);
+	});
+
+	it('fall back to manual order for an unknown stored sort mode', () => {
+		const id = createCategory('A', null);
+		db.prepare("UPDATE categories SET sort_mode = 'bogus' WHERE id = ?").run(id);
+		expect(listCategories()[0].sortMode).toBe('manual');
 	});
 
 	it('report whether an update hit anything', () => {
 		const id = createCategory('A', null);
-		expect(updateCategory(id, 'Renamed', '🚀')).toBe(true);
+		expect(updateCategory(id, { name: 'Renamed', icon: '🚀', parentId: null, sortMode: 'manual' })).toBe(true);
 		expect(listCategories()[0]).toMatchObject({ name: 'Renamed', icon: '🚀' });
-		expect(updateCategory(id + 100, 'Ghost', null)).toBe(false);
+		expect(updateCategory(id + 100, { name: 'Ghost', icon: null, parentId: null, sortMode: 'manual' })).toBe(false);
 	});
 
 	it('reorder by the given id list', () => {
@@ -270,5 +305,19 @@ describe('settings', () => {
 		setSetting('k', 'one');
 		setSetting('k', 'two');
 		expect(getSetting('k')).toBe('two');
+	});
+});
+
+describe('ui settings', () => {
+	it('default when nothing is stored', () => {
+		expect(getUiSettings()).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
+	});
+
+	it('round-trip and ignore garbage in the table', () => {
+		saveUiSettings({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
+		expect(getUiSettings()).toEqual({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
+		setSetting('ui.layout', 'wild');
+		setSetting('ui.frequentRows', '7');
+		expect(getUiSettings()).toMatchObject({ layout: 'compact', frequentRows: 1 });
 	});
 });
