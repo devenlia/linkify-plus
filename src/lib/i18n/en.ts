@@ -19,6 +19,7 @@ export const en = {
 	header: {
 		search: 'Search …  (press /)',
 		searchLabel: 'Search links',
+		searchHit: (name: string) => `Enter opens ${name}. Arrow keys choose another result.`,
 		add: 'Add',
 		closeMenu: 'Close menu',
 		addLink: 'Link',

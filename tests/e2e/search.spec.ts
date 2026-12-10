@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createCategory, createLink, openAddMenu, section, tile, unique } from './fixtures';
+import { createCategory, createLink, openAddMenu, section, SELF_URL, tile, unique } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
@@ -62,4 +62,59 @@ test('filters by tag, and says so when no link has all tags', async ({ page }) =
 
 	await page.getByRole('button', { name: tagB, exact: true }).click();
 	await expect(page.getByText('No link has all of the selected tags.')).toBeVisible();
+});
+
+test('marks the result Enter opens and lets the arrow keys pick another', async ({ page }) => {
+	const category = unique('Auswahl');
+	const needle = unique('pfeil').replace(' ', '');
+	await createCategory(page, category);
+	const first = `${needle} eins`;
+	const second = `${needle} zwei`;
+	const target = new URL('/health', SELF_URL).href;
+	await createLink(page, { name: first, category });
+	await createLink(page, { name: second, url: target, category });
+	const group = section(page, category);
+
+	const search = page.getByLabel('Search links');
+	await search.fill(needle);
+	await expect(tile(group, first)).toHaveAttribute('data-selected', 'true');
+	// Visibly marked, not just flagged: a ring colour lost to the tile's own ring once.
+	await expect(tile(group, first)).toHaveCSS('outline-style', 'solid');
+	await expect(search).toHaveAccessibleDescription(`Enter opens ${first}. Arrow keys choose another result.`);
+
+	await search.press('ArrowDown');
+	await expect(tile(group, second)).toHaveAttribute('data-selected', 'true');
+	await expect(tile(group, first)).not.toHaveAttribute('data-selected');
+	// The end of the list holds; it does not wrap around.
+	await search.press('ArrowDown');
+	await expect(tile(group, second)).toHaveAttribute('data-selected', 'true');
+
+	const popup = page.waitForEvent('popup');
+	await search.press('Enter');
+	const opened = await popup;
+	await opened.waitForLoadState();
+	expect(opened.url()).toBe(target);
+	await opened.close();
+
+	await search.press('ArrowUp');
+	await expect(tile(group, first)).toHaveAttribute('data-selected', 'true');
+});
+
+test('Enter opens the first result as shown, not as stored', async ({ page }) => {
+	const category = unique('Sortiert');
+	const needle = unique('ordnung').replace(' ', '');
+	await createCategory(page, category);
+	// Stored first, but sorted by name it comes second.
+	await createLink(page, { name: `${needle} B`, category });
+	await createLink(page, { name: `${needle} A`, category });
+	const group = section(page, category);
+	await group.getByRole('heading').hover();
+	await group.getByRole('button', { name: `Edit category ${category}` }).click();
+	const dialog = page.getByRole('dialog', { name: 'Edit category' });
+	await dialog.getByLabel('Sort links').selectOption('name');
+	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(dialog).toBeHidden();
+
+	await page.getByLabel('Search links').fill(needle);
+	await expect(tile(group, `${needle} A`)).toHaveAttribute('data-selected', 'true');
 });

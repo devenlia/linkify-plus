@@ -8,6 +8,16 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- While searching, the result that Enter opens is outlined, and the arrow keys choose
+  another one. Screen readers announce the selection.
+
+### Fixed
+
+- Enter in the search box opened the first match in stored order, which in a category
+  sorted by name or clicks was not the first one on screen.
+
 ## [0.3.1] - 2026-12-10
 
 ### Security

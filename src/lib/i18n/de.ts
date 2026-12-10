@@ -17,6 +17,7 @@ export const de: Messages = {
 	header: {
 		search: 'Suchen …  (Taste /)',
 		searchLabel: 'Links durchsuchen',
+		searchHit: (name) => `Enter öffnet ${name}. Mit den Pfeiltasten ein anderes Ergebnis wählen.`,
 		add: 'Hinzufügen',
 		closeMenu: 'Menü schließen',
 		addLink: 'Link',

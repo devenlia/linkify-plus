@@ -97,8 +97,13 @@
 					.slice(0, frequentColumns * settings.frequentRows)
 	);
 
+	/** Results in the order they are on screen, which is not the stored order. */
+	const hits = $derived(
+		groups.flatMap((group) => [group.links, ...group.children.map((child) => child.links)].flat())
+	);
 	$effect(() => {
-		ui.topHit = ui.filtering ? (visible[0] ?? null) : null;
+		ui.hits = ui.filtering ? hits : [];
+		ui.hitIndex = 0;
 	});
 
 	function orderMap(list: LinkView[]): Map<number | null, number[]> {
@@ -339,6 +344,7 @@
 					{colors}
 					{plates}
 					{variant}
+					selected={ui.topHit?.id === link.id}
 					onedit={(entry) => ui.openLinkDialog(entry)}
 					ondragstart={handleDragStart}
 					ondragover={(_, entry) => handleDragOverTile(entry)}
