@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deserialize } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import CategoryDialog from '#lib/components/CategoryDialog.svelte';
 	import CategoryIcon from '#lib/components/CategoryIcon.svelte';
@@ -6,7 +7,9 @@
 	import LinkTile from '#lib/components/LinkTile.svelte';
 	import SettingsDialog from '#lib/components/SettingsDialog.svelte';
 	import TagDialog from '#lib/components/TagDialog.svelte';
+	import { resultError } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { toasts } from '#lib/stores/toasts.svelte.ts';
 	import { columnCount, COLUMNS_COOKIE, packColumns } from '#lib/columns.ts';
 	import { matchesFilter, ui } from '#lib/stores/ui.svelte.ts';
 	import { sortLinks, tagColor, type CategoryView, type LinkView } from '#lib/types.ts';
@@ -169,21 +172,30 @@
 	/**
 	 * Calls a form action directly. The accept header makes SvelteKit answer
 	 * with the action result instead of rendering the whole page again.
-	 * Failures need no handling here: every caller reloads the data afterwards,
-	 * which puts the grid back to what the server actually saved.
+	 * Every caller reloads the data afterwards, which puts the grid back to
+	 * what the server actually saved; a failure only needs to be said out loud,
+	 * or the order snaps back without a word.
 	 */
 	async function postAction(action: string, fields: Record<string, string>): Promise<void> {
 		const body = new FormData();
 		for (const [key, value] of Object.entries(fields)) body.set(key, value);
+		let message: string | null;
 		try {
-			await fetch(`?/${action}`, {
+			const response = await fetch(`?/${action}`, {
 				method: 'POST',
 				body,
 				headers: { accept: 'application/json', 'x-sveltekit-action': 'true' }
 			});
+			message =
+				response.status === 401
+					? t.common.sessionExpired
+					: response.ok
+						? resultError(deserialize(await response.text()), t.toast.orderFailed)
+						: t.toast.orderFailed;
 		} catch {
-			// Offline — see above.
+			message = t.common.unreachable;
 		}
+		if (message) toasts.show(message, 'error');
 	}
 
 	const persistOrder = (categoryId: number | null, ids: number[]) =>

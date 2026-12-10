@@ -12,10 +12,23 @@ export const de: Messages = {
 		searching: 'Suche …',
 		saveFailed: 'Speichern fehlgeschlagen.',
 		nameRequired: 'Bitte einen Namen angeben.',
-		noOrder: 'Keine Reihenfolge übermittelt.'
+		noOrder: 'Keine Reihenfolge übermittelt.',
+		saving: 'Speichert …',
+		unreachable: 'Server nicht erreichbar. Es wurde nichts gespeichert.',
+		sessionExpired: 'Die Sitzung ist abgelaufen. Bitte neu anmelden.',
+		dismiss: 'Schließen'
+	},
+	toast: {
+		linkCreated: (name) => `${name} hinzugefügt`,
+		linkSaved: (name) => `${name} gespeichert`,
+		linkDeleted: 'Link gelöscht',
+		categorySaved: 'Kategorie gespeichert',
+		categoryDeleted: 'Kategorie gelöscht',
+		settingsSaved: 'Einstellungen gespeichert',
+		orderFailed: 'Die neue Reihenfolge konnte nicht gespeichert werden.'
 	},
 	header: {
-		search: 'Suchen …  (Taste /)',
+		search: 'Suchen …',
 		searchLabel: 'Links durchsuchen',
 		searchHit: (name) => `Enter öffnet ${name}. Mit den Pfeiltasten ein anderes Ergebnis wählen.`,
 		add: 'Hinzufügen',

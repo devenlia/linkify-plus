@@ -10,11 +10,20 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ### Changed
 
+- On a phone the search box gets a row of its own below the logo and buttons, and the
+  header buttons are larger. The `/` shortcut is shown as a key hint instead of in the
+  placeholder, and only on devices with a keyboard.
+- Dialogs show that they are saving and confirm a save, creation or deletion with a
+  short message at the bottom of the screen.
 - While searching, the result that Enter opens is outlined, and the arrow keys choose
   another one. Screen readers announce the selection.
 
 ### Fixed
 
+- Focusing a form field on an iPhone no longer zooms the page in.
+- A save that failed on the server or never reached it closed the dialog and lost the
+  input. The dialog now stays open and says what went wrong.
+- A new order that could not be saved snapped back without a word; it is now reported.
 - Enter in the search box opened the first match in stored order, which in a category
   sorted by name or clicks was not the first one on screen.
 
