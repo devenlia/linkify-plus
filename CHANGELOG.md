@@ -8,8 +8,23 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- In edit mode every top-level category has a **+** that creates a subcategory inside it.
+- `LINKIFY_LAYOUT`, `LINKIFY_FREQUENT_ROWS` and `LINKIFY_ICON_PLATES` set the instance's
+  default layout, rows of "Frequently used" and icon background.
+
 ### Changed
 
+- **Layout, "Frequently used" and the icon background are now chosen per browser** and
+  kept in a cookie, instead of applying to the whole instance. The instance default
+  comes from the variables above; values saved in the settings dialog before upgrading
+  are dropped once.
+- The column view is a full-width board: as many columns as fit, filled left to right
+  into the shortest column, and no card changes its column while a link is dragged.
+  Cards, headings, icons and link text are larger, with more room between links.
+- Tiles have more room between them.
+- Every button that only shows an icon names what it does when hovered.
 - On a phone the search box gets a row of its own below the logo and buttons, and the
   header buttons are larger. The `/` shortcut is shown as a key hint instead of in the
   placeholder, and only on devices with a keyboard.
