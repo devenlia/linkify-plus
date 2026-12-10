@@ -9,6 +9,7 @@
 		colors,
 		variant = 'tile',
 		plates = true,
+		selected = false,
 		onedit,
 		ondragstart,
 		ondragover,
@@ -23,11 +24,18 @@
 		 */
 		variant?: 'tile' | 'compact' | 'row';
 		plates?: boolean;
+		/** The search result that Enter in the search box opens. */
+		selected?: boolean;
 		onedit: (link: LinkView) => void;
 		ondragstart?: (event: DragEvent, link: LinkView) => void;
 		ondragover?: (event: DragEvent, link: LinkView) => void;
 		ondragend?: (event: DragEvent) => void;
 	} = $props();
+
+	let anchor = $state<HTMLAnchorElement | null>(null);
+	$effect(() => {
+		if (selected) anchor?.scrollIntoView({ block: 'nearest' });
+	});
 
 	/** The name leads: tiles cut long names off, and this is where they can be read in full. */
 	const tooltip = $derived(`${link.name}\n${link.description || link.url}`);
@@ -50,12 +58,15 @@
 	ondragend={(event) => ondragend?.(event)}
 >
 	<a
+		bind:this={anchor}
 		href={link.url}
+		data-selected={selected || undefined}
 		target="_blank"
 		rel="noopener noreferrer"
 		title={tooltip}
 		onclick={() => countClick(link.id)}
 		class="flex h-full items-center transition {shape}
+			{selected ? 'outline-brand-500 dark:outline-brand-400 outline-2 outline-offset-2' : ''}
 			{ui.reorderMode ? 'cursor-grab active:cursor-grabbing' : ''}"
 	>
 		<LinkIcon {link} {plates} size={variant === 'tile' ? 'md' : variant === 'compact' ? 'sm' : 'row'} />

@@ -20,6 +20,8 @@ While the version is `0.x`, a minor release may contain breaking changes.
 - Secondary text (counts, hints, empty states) and white text on the accent colour
   meet WCAG AA contrast in light and dark mode. The accent colour is a shade darker.
 - The focus ring of a form field sits on its border instead of floating beside it.
+- While searching, the result that Enter opens is outlined, and the arrow keys choose
+  another one. Screen readers announce the selection.
 
 ### Fixed
 
@@ -27,6 +29,8 @@ While the version is `0.x`, a minor release may contain breaking changes.
 - A save that failed on the server or never reached it closed the dialog and lost the
   input. The dialog now stays open and says what went wrong.
 - A new order that could not be saved snapped back without a word; it is now reported.
+- Enter in the search box opened the first match in stored order, which in a category
+  sorted by name or clicks was not the first one on screen.
 
 ## [0.3.1] - 2026-12-10
 
