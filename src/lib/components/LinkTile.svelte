@@ -10,6 +10,7 @@
 		variant = 'tile',
 		plates = true,
 		nudging = false,
+		selected = false,
 		onedit,
 		ondragstart,
 		ondragover,
@@ -28,10 +29,17 @@
 		nudging?: boolean;
 		/** Without it the tile is a plain launcher, also in edit mode. */
 		onedit?: (link: LinkView) => void;
+		/** The search result that Enter in the search box opens. */
+		selected?: boolean;
 		ondragstart?: (event: DragEvent, link: LinkView) => void;
 		ondragover?: (event: DragEvent, link: LinkView) => void;
 		ondragend?: (event: DragEvent) => void;
 	} = $props();
+
+	let anchor = $state<HTMLAnchorElement | null>(null);
+	$effect(() => {
+		if (selected) anchor?.scrollIntoView({ block: 'nearest' });
+	});
 
 	/** The name leads: tiles cut long names off, and this is where they can be read in full. */
 	const tooltip = $derived(`${link.name}\n${link.description || link.url}`);
@@ -62,7 +70,9 @@
 	ondragend={(event) => ondragend?.(event)}
 >
 	<a
+		bind:this={anchor}
 		href={link.url}
+		data-selected={selected || undefined}
 		target="_blank"
 		rel="noopener noreferrer"
 		title={tooltip}
@@ -76,6 +86,7 @@
 			countClick(link.id);
 		}}
 		class="flex h-full items-center transition {shape} {reserve}
+			{selected ? 'outline-brand-500 dark:outline-brand-400 outline-2 outline-offset-2' : ''}
 			{ui.editMode && onedit ? 'cursor-grab active:cursor-grabbing' : ''}"
 	>
 		<LinkIcon {link} {plates} size={variant === 'tile' ? 'md' : variant === 'compact' ? 'sm' : 'row'} />

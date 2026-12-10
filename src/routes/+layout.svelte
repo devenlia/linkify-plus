@@ -24,6 +24,9 @@
 			searchInput?.focus();
 		} else if (event.key === 'Escape' && typing && target === searchInput) {
 			ui.reset();
+		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && target === searchInput && ui.hits.length) {
+			event.preventDefault();
+			ui.moveHit(event.key === 'ArrowDown' ? 1 : -1);
 		} else if (event.key === 'Escape' && ui.editMode && !typing && !document.querySelector('dialog[open]')) {
 			ui.editMode = false;
 		} else if (event.key === 'Enter' && target === searchInput && ui.topHit) {
@@ -68,6 +71,7 @@
 						type="search"
 						placeholder={t.header.search}
 						aria-label={t.header.searchLabel}
+						aria-describedby="search-hit"
 						class="peer w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pr-9 pl-9 text-sm dark:border-slate-700 dark:bg-slate-900"
 					/>
 					<!-- The shortcut hint, only where there is a keyboard to press it on. -->
@@ -171,6 +175,11 @@
 			{/if}
 		</header>
 	{/if}
+
+	<!-- Says which result Enter opens; the ring on the tile is only visible. -->
+	<p id="search-hit" class="sr-only" aria-live="polite">
+		{ui.topHit ? t.header.searchHit(ui.topHit.name) : ''}
+	</p>
 
 	{@render children()}
 

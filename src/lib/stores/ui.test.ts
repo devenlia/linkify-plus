@@ -62,3 +62,21 @@ describe('ui store', () => {
 		expect(ui.categoryDialog).toEqual({ open: true, category: null, parentId: 7 });
 	});
 });
+
+describe('search selection', () => {
+	it('starts at the first hit and stops at either end', () => {
+		ui.hits = [1, 2, 3].map((id) => ({ ...link, id }) as never);
+		ui.hitIndex = 0;
+		expect(ui.topHit?.id).toBe(1);
+		ui.moveHit(-1);
+		expect(ui.topHit?.id).toBe(1);
+		ui.moveHit(1);
+		ui.moveHit(1);
+		ui.moveHit(1);
+		expect(ui.topHit?.id).toBe(3);
+		ui.hits = [];
+		expect(ui.topHit).toBeNull();
+		ui.moveHit(1);
+		expect(ui.hitIndex).toBe(2);
+	});
+});

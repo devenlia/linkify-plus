@@ -30,6 +30,7 @@ export const de: Messages = {
 	header: {
 		search: 'Suchen …',
 		searchLabel: 'Links durchsuchen',
+		searchHit: (name) => `Enter öffnet ${name}. Mit den Pfeiltasten ein anderes Ergebnis wählen.`,
 		edit: 'Bearbeiten',
 		editTitle: 'Links und Kategorien anlegen, bearbeiten und anordnen',
 		done: 'Fertig',

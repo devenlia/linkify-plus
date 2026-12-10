@@ -12,8 +12,12 @@ class UiState {
 	query = $state('');
 	activeTags = $state<string[]>([]);
 	dark = $state(false);
-	/** First search result, so Enter in the search box can open it. */
-	topHit = $state<LinkView | null>(null);
+	/**
+	 * Search results in the order they are shown, and the one Enter in the
+	 * search box opens. The arrow keys move the selection.
+	 */
+	hits = $state.raw<LinkView[]>([]);
+	hitIndex = $state(0);
 
 	// Dialog state lives in the store because the add menu sits in the header
 	// (layout) while the dialogs are rendered by the dashboard (page).
@@ -72,6 +76,16 @@ class UiState {
 	reset(): void {
 		this.query = '';
 		this.activeTags = [];
+	}
+
+	get topHit(): LinkView | null {
+		return this.hits[this.hitIndex] ?? null;
+	}
+
+	/** Moves the selection, stopping at either end. */
+	moveHit(delta: number): void {
+		if (!this.hits.length) return;
+		this.hitIndex = Math.min(this.hits.length - 1, Math.max(0, this.hitIndex + delta));
 	}
 
 	get filtering(): boolean {
