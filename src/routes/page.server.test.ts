@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { actions, load } from './+page.server';
 import { categoryExists, createCategory, listCategories } from '$lib/server/db/categories';
 import { createLink, getLink, listLinks } from '$lib/server/db/links';
+import type { LinkView } from '$lib/types';
 import { getUiSettings } from '$lib/server/db/settings';
 import { createTag, getTag, listTags } from '$lib/server/db/tags';
 import {
@@ -66,9 +67,9 @@ describe('load', () => {
 		createLink(linkInput({ name: 'Jellyfin', iconOverride: 'logo:jellyfin' }));
 
 		const data = (await load({} as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
-		const byName = new Map(data.links.map((link) => [link.name, link]));
-		expect(byName.get('Grafana')?.themedLogo).toEqual({ light: 'github', dark: 'github-light' });
-		expect(byName.get('Jellyfin')?.themedLogo).toBeNull();
+		const byName = (name: string) => (data.links as LinkView[]).find((link) => link.name === name);
+		expect(byName('Grafana')?.themedLogo).toEqual({ light: 'github', dark: 'github-light' });
+		expect(byName('Jellyfin')?.themedLogo).toBeNull();
 	});
 });
 
