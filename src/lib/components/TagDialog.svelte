@@ -63,7 +63,7 @@
 		<div class="flex items-center justify-between gap-3 border-b border-slate-200 p-6 dark:border-slate-800">
 			<div>
 				<h2 id="tag-dialog-title-{uid}" class="text-lg font-semibold">{t.tagDialog.title}</h2>
-				<p class="mt-0.5 text-xs text-slate-500">
+				<p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
 					{t.tagDialog.hint}
 				</p>
 			</div>
@@ -110,7 +110,7 @@
 
 							<button
 								type="submit"
-								class="shrink-0 rounded-lg px-2.5 py-1.5 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+								class="shrink-0 rounded-lg px-2.5 py-1.5 text-sm text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
 							>
 								{t.common.save}
 							</button>
@@ -156,7 +156,7 @@
 				{/key}
 
 				{#if !tags.length}
-					<p class="py-6 text-center text-sm text-slate-500">
+					<p class="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
 						{t.tagDialog.empty}
 					</p>
 				{/if}

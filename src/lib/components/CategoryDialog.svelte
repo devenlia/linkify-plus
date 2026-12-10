@@ -144,7 +144,7 @@
 				{/each}
 			</select>
 			{#if hasChildren}
-				<span class="text-xs text-slate-500">{t.categoryDialog.hasChildren}</span>
+				<span class="text-xs text-slate-500 dark:text-slate-400">{t.categoryDialog.hasChildren}</span>
 			{/if}
 		</div>
 

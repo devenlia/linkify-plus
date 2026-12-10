@@ -248,7 +248,7 @@
 						{#if previewHash}
 							<img src="/icons/{previewHash}" alt="" class="size-10 rounded-md object-contain" />
 						{:else}
-							<span class="text-[10px] text-slate-400">{t.linkDialog.noIcon}</span>
+							<span class="text-[10px] text-slate-500 dark:text-slate-400">{t.linkDialog.noIcon}</span>
 						{/if}
 					{:else if iconMode === 'icon'}
 						{#if iconMarkup}
@@ -256,7 +256,7 @@
 								>{@html iconMarkup.body}</svg
 							>
 						{:else}
-							<span class="text-[10px] text-slate-400">{t.linkDialog.noSymbol}</span>
+							<span class="text-[10px] text-slate-500 dark:text-slate-400">{t.linkDialog.noSymbol}</span>
 						{/if}
 					{:else if logoName}
 						<img src="/logos/{logoName}.svg" alt="" class="size-10 object-contain" />
@@ -265,16 +265,16 @@
 					{:else if customIcon}
 						<span class="text-2xl leading-none">{customIcon}</span>
 					{:else}
-						<span class="text-[10px] text-slate-400">{t.linkDialog.noLogo}</span>
+						<span class="text-[10px] text-slate-500 dark:text-slate-400">{t.linkDialog.noLogo}</span>
 					{/if}
 				</div>
 
 				<div class="min-w-0 flex-1">
-					<p class="text-xs text-slate-500">{activeHint}</p>
+					<p class="text-xs text-slate-500 dark:text-slate-400">{activeHint}</p>
 
 					{#if iconMode === 'auto'}
 						{#if lookingUp}
-							<p class="mt-1 text-xs text-slate-400">{t.linkDialog.lookingUp}</p>
+							<p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{t.linkDialog.lookingUp}</p>
 						{:else if iconNote}
 							<p class="mt-1 text-xs text-amber-600 dark:text-amber-400">{iconNote}</p>
 						{/if}
@@ -309,7 +309,7 @@
 								<button
 									type="button"
 									onclick={() => (logoName = null)}
-									class="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+									class="rounded-lg px-2 py-1 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
 								>
 									{t.common.remove}
 								</button>
@@ -321,7 +321,7 @@
 
 			{#if iconMode === 'logo'}
 				<label class="grid gap-1 text-xs">
-					<span class="text-slate-500">{t.linkDialog.customUrl}</span>
+					<span class="text-slate-500 dark:text-slate-400">{t.linkDialog.customUrl}</span>
 					<input
 						bind:value={customIcon}
 						oninput={() => (logoName = null)}
@@ -381,14 +381,14 @@
 					{/each}
 				</div>
 			{:else}
-				<p class="text-xs text-slate-500">
+				<p class="text-xs text-slate-500 dark:text-slate-400">
 					{t.linkDialog.noTags} <span class="font-medium">{t.linkDialog.noTagsPath}</span>.
 				</p>
 			{/if}
 		</div>
 
 		<details class="text-sm">
-			<summary class="cursor-pointer text-slate-500 select-none">{t.linkDialog.more}</summary>
+			<summary class="cursor-pointer text-slate-500 dark:text-slate-400 select-none">{t.linkDialog.more}</summary>
 			<div class="mt-3 grid gap-4">
 				<label class="grid gap-1.5">
 					<span class="font-medium">{t.linkDialog.description}</span>
