@@ -1,5 +1,6 @@
 <script lang="ts">
 	import LinkIcon from './LinkIcon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
 	import { tagColor, type LinkView } from '#lib/types.ts';
 
@@ -63,7 +64,7 @@
 				: ''}">{link.name}</span
 		>
 		{#if link.tags.length}
-			<span class="sr-only">Tags: {link.tags.join(', ')}</span>
+			<span class="sr-only">{t.tile.tags(link.tags.join(', '))}</span>
 			{#if variant !== 'tile'}
 				<span class="ml-auto flex shrink-0 gap-0.5 pl-1" aria-hidden="true">
 					{#each link.tags as tag (tag)}
@@ -91,7 +92,7 @@
 	<button
 		type="button"
 		onclick={() => onedit(link)}
-		aria-label="{link.name} bearbeiten"
+		aria-label={t.tile.edit(link.name)}
 		class="absolute grid place-items-center rounded-full bg-slate-800 text-white opacity-0 shadow-md transition group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900
 			{variant === 'row' ? 'top-1/2 right-1 size-6 -translate-y-1/2' : '-top-2 -right-2 size-7'}"
 	>

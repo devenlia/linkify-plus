@@ -1,6 +1,7 @@
 import { isRedirect, type RequestEvent } from '@sveltejs/kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handle } from './hooks.server';
+import { setLocale } from '#lib/i18n/index.ts';
 import { createSessionToken, SESSION_COOKIE } from '#lib/server/auth.ts';
 import { thrown } from './test/helpers';
 
@@ -72,5 +73,32 @@ describe('with a password', () => {
 	it('rejects a forged session', async () => {
 		const response = await run('/api/logos', { cookie: `9999999999.${'0'.repeat(64)}` }).result();
 		expect(response.status).toBe(401);
+	});
+});
+
+describe('language', () => {
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		setLocale('en');
+	});
+
+	async function renderedLang() {
+		const { event, resolve, result } = run('/health');
+		await result();
+		const options = resolve.mock.calls[0][1 as never] as {
+			transformPageChunk: (input: { html: string; done: boolean }) => string;
+		};
+		const html = options.transformPageChunk({ html: '<html lang="%linkify.lang%">', done: true });
+		return { html, lang: event.locals.lang };
+	}
+
+	it('renders English by default', async () => {
+		vi.stubEnv('LINKIFY_LANG', undefined);
+		expect(await renderedLang()).toEqual({ html: '<html lang="en">', lang: 'en' });
+	});
+
+	it('follows LINKIFY_LANG', async () => {
+		vi.stubEnv('LINKIFY_LANG', 'de');
+		expect(await renderedLang()).toEqual({ html: '<html lang="de">', lang: 'de' });
 	});
 });

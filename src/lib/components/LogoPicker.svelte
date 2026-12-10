@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
+
 	let {
 		open = $bindable(),
 		onpick
@@ -54,7 +56,7 @@
 <dialog
 	bind:this={dialog}
 	onclose={() => (open = false)}
-	aria-label="Logo auswählen"
+	aria-label={t.logoPicker.title}
 	class="m-auto max-h-[80vh] w-[min(40rem,92vw)] overflow-hidden rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<div class="flex max-h-[80vh] flex-col">
@@ -63,8 +65,8 @@
 				bind:this={searchInput}
 				bind:value={query}
 				type="search"
-				placeholder="Dienst suchen … (z. B. jellyfin, proxmox, nextcloud)"
-				aria-label="Logo suchen"
+				placeholder={t.logoPicker.search}
+				aria-label={t.logoPicker.searchLabel}
 				class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
 			/>
 			<button
@@ -72,7 +74,7 @@
 				onclick={() => (open = false)}
 				class="shrink-0 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
 			>
-				Schließen
+				{t.common.close}
 			</button>
 		</div>
 
@@ -99,16 +101,16 @@
 					{/each}
 				</div>
 			{:else if loading}
-				<p class="py-8 text-center text-sm text-slate-500">Suche …</p>
+				<p class="py-8 text-center text-sm text-slate-500">{t.common.searching}</p>
 			{:else}
-				<p class="py-8 text-center text-sm text-slate-500">Kein Logo für „{query}“.</p>
+				<p class="py-8 text-center text-sm text-slate-500">{t.logoPicker.noResults(query)}</p>
 			{/if}
 		</div>
 
 		<div
 			class="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400 dark:border-slate-800"
 		>
-			dashboard-icons (Apache-2.0) — mitgeliefert, keine externen Aufrufe.
+			{t.logoPicker.credits}
 		</div>
 	</div>
 </dialog>

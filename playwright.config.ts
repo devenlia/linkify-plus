@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
+/** A second instance with LINKIFY_LANG=de, for the language tests. */
+const DE_PORT = 4174;
+export const DE_BASE_URL = `http://127.0.0.1:${DE_PORT}`;
 export const PASSWORD = 'e2e-password';
 export const AUTH_STATE = '.e2e/auth.json';
 
@@ -21,7 +24,7 @@ export default defineConfig({
 
 	use: {
 		baseURL: BASE_URL,
-		locale: 'de-DE',
+		locale: 'en-US',
 		trace: 'off',
 		screenshot: 'only-on-failure'
 	},
@@ -30,22 +33,45 @@ export default defineConfig({
 		{ name: 'setup', testMatch: /auth\.setup\.ts/ },
 		{
 			name: 'chromium',
+			testIgnore: /i18n\.spec\.ts/,
 			use: { ...devices['Desktop Chrome'], storageState: AUTH_STATE },
 			dependencies: ['setup']
+		},
+		{
+			name: 'german',
+			testMatch: /i18n\.spec\.ts/,
+			use: { ...devices['Desktop Chrome'], baseURL: DE_BASE_URL, locale: 'de-DE' }
 		}
 	],
 
-	webServer: {
-		command: 'node scripts/e2e-server.mjs',
-		url: `${BASE_URL}/health`,
-		reuseExistingServer: false,
-		timeout: 30_000,
-		env: {
-			PORT: String(PORT),
-			HOST: '127.0.0.1',
-			ORIGIN: BASE_URL,
-			LINKIFY_PASSWORD: PASSWORD,
-			LINKIFY_SECRET: 'e2e-secret'
+	webServer: [
+		{
+			command: 'node scripts/e2e-server.mjs',
+			url: `${BASE_URL}/health`,
+			reuseExistingServer: false,
+			timeout: 30_000,
+			env: {
+				PORT: String(PORT),
+				HOST: '127.0.0.1',
+				ORIGIN: BASE_URL,
+				LINKIFY_PASSWORD: PASSWORD,
+				LINKIFY_SECRET: 'e2e-secret'
+			}
+		},
+		{
+			command: 'node scripts/e2e-server.mjs',
+			url: `${DE_BASE_URL}/health`,
+			reuseExistingServer: false,
+			timeout: 30_000,
+			env: {
+				PORT: String(DE_PORT),
+				HOST: '127.0.0.1',
+				ORIGIN: DE_BASE_URL,
+				LINKIFY_PASSWORD: PASSWORD,
+				LINKIFY_SECRET: 'e2e-secret',
+				LINKIFY_LANG: 'de',
+				E2E_DB_DIR: 'db-de'
+			}
 		}
-	}
+	]
 });

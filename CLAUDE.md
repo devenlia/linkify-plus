@@ -13,6 +13,7 @@ pnpm test:e2e                    # vite build, then Playwright against the build
 pnpm exec vitest run src/lib/server/favicon.test.ts   # a single Vitest file
 pnpm exec playwright test categories                  # a single E2E file (needs a fresh build)
 pnpm build && pnpm start         # adapter-node build into build/, then run it
+pnpm build && pnpm screenshots   # regenerate docs/screenshots/ from seeded demo data
 docker compose up -d --build     # needs LINKIFY_PASSWORD and ORIGIN in .env
 ```
 
@@ -42,7 +43,7 @@ The page title is per URL, not per origin, so it is never cached: `resolveSite` 
 
 `/icons/[hash]` serves third-party bytes from our origin, so it sends `Content-Security-Policy: default-src 'none'; sandbox` and `nosniff` — an SVG favicon could otherwise run script when opened directly. Keep those headers.
 
-**Failures are cached too.** A failed lookup writes a `FailureCode` (see `#lib/types.ts`, which also owns the German user-facing messages) and is remembered for 24h. Two things bypass that: `{ force: true }` from the "Icon neu laden" action, and a `cert` failure once `LINKIFY_INSECURE_TLS=1` is on. `LINKIFY_INSECURE_TLS` sets `NODE_TLS_REJECT_UNAUTHORIZED=0` process-wide at import time via `hooks.server.ts`.
+**Failures are cached too.** A failed lookup writes a `FailureCode` (see `#lib/types.ts`; the user-facing messages live under `favicon` in the i18n dictionaries) and is remembered for 24h. Two things bypass that: `{ force: true }` from the "Reload icon" action, and a `cert` failure once `LINKIFY_INSECURE_TLS=1` is on. `LINKIFY_INSECURE_TLS` sets `NODE_TLS_REJECT_UNAUTHORIZED=0` process-wide at import time via `hooks.server.ts`.
 
 Fetching private/LAN addresses is **intentional** — it's a homelab dashboard, and only an authenticated user can add links. Don't add SSRF address filtering.
 
@@ -52,7 +53,7 @@ Fetching private/LAN addresses is **intentional** — it's a homelab dashboard, 
 
 Two paths reach the browser, and nothing else: `/api/icons` returns at most 120 search hits, and `+page.server.ts` resolves each category's icon into the page payload as `CategoryView.iconSvg`. If you render a category icon anywhere new, resolve it server-side rather than reaching for the sets from a component.
 
-`categories.icon` stores an Iconify id (`lucide:server`). Values without a `:` are legacy emoji from before the library and still render through `CategoryIcon.svelte`'s fallback — keep that path. Search matches icon names, aliases, and a German synonym table, without which most German queries return nothing.
+`categories.icon` stores an Iconify id (`lucide:server`). Values without a `:` are legacy emoji from before the library and still render through `CategoryIcon.svelte`'s fallback — keep that path. Search matches icon names, aliases, and a German synonym table, without which most German queries return nothing. The table stays active whatever `LINKIFY_LANG` says.
 
 ### The logo library is deliberately not like the icon sets
 
@@ -77,17 +78,19 @@ Cookie `secure` follows the request protocol, not `NODE_ENV`, because homelab in
 ### Client
 
 - Mutations go through **form actions on `/` with `use:enhance`**, so the app works without JS. `fetch('?/action')` (with `accept: application/json`, so SvelteKit skips rendering the page) is used only for reordering, followed by `invalidateAll()`. After a successful action, dialogs call enhance's `update()`, which already invalidates.
-- **A dialog form has exactly one submit button: Save.** Enter submits through the form's *first* submit button in DOM order, so a Delete or "Icon neu laden" button inside the form turned Enter into delete. Side and destructive actions live in their own hidden `<form>` and are reached with `<button form="…">`. Deletes take a second click ("Wirklich löschen?").
+- **A dialog form has exactly one submit button: Save.** Enter submits through the form's *first* submit button in DOM order, so a Delete or "Reload icon" button inside the form turned Enter into delete. Side and destructive actions live in their own hidden `<form>` and are reached with `<button form="…">`. Deletes take a second click ("Really delete?").
 - `+page.svelte` sections and the dialogs have accessible names (`aria-labelledby`); the Playwright tests locate everything by role and name, so keep them.
 - `src/lib/stores/ui.svelte.ts` is a single `$state` class instance (`ui`) for reorder mode, search query, tag filter, theme, `topHit` (the first search result, which the layout's `/`-key handler opens on Enter) **and the open state of every dialog** — the add menu lives in the header (layout) while the dialogs are rendered by the dashboard (page), so that state has to be shared. Click counts are fired with `navigator.sendBeacon` to `/api/click` so opening a link is never delayed.
-- Three layouts share one markup path in `+page.svelte`: `comfortable` (icon above name), `compact` (one-line tiles) and `columns` (a card per top-level category, links as rows). `LinkTile`'s `variant` follows the layout. "Häufig benutzt" shows whole rows only: a `ResizeObserver` counts the grid's columns and the list is cut to columns × rows.
+- Three layouts share one markup path in `+page.svelte`: `comfortable` (icon above name), `compact` (one-line tiles) and `columns` (a card per top-level category, links as rows). `LinkTile`'s `variant` follows the layout. "Frequently used" shows whole rows only: a `ResizeObserver` counts the grid's columns and the list is cut to columns × rows.
 - There is no edit mode. Editing is always reachable through a pencil that appears on hover and on `group-focus-within`; the reorder toggle only gates dragging and the move buttons.
 - Drag & drop in `+page.svelte` keeps a `working` copy of the link list for optimistic preview, then persists only the categories whose order actually changed. The whole grid accepts the drop (the dragged tile sits under the cursor after the preview moved it); a drag that ends with `dropEffect === 'none'` (Esc, or released outside a grid) is discarded, and `drop` is always `preventDefault`ed or Firefox navigates to the link. Keyboard `←/→` nudge buttons are the accessible equivalent — keep both working.
 - Tailwind v4 is configured **CSS-first in `src/app.css`** (`@theme` brand palette, `@custom-variant dark`, `@utility tile-grid` / `tile-grid-compact`). There is no `tailwind.config.js`. Dark mode is a `.dark` class set pre-paint by the inline script in `app.html`.
 
 ### Language
 
-UI strings and user-facing error messages are **German**; code, comments, and commit messages are English. Match that when adding anything.
+The UI is English by default and German with `LINKIFY_LANG=de`. Every UI string and user-facing error message lives in `src/lib/i18n/en.ts` (which defines the `Messages` type) and `de.ts`; strings that take a value are functions. Code, comments, and commit messages are English.
+
+The language is fixed per instance, so there is no reactivity: `#lib/i18n/index.ts` exports `t` as a live binding that `setLocale()` swaps. The server sets it in `hooks.server.ts` from the env (and fills `%linkify.lang%` in `app.html`), the root layout sets it in the browser from `data.lang` before any child renders. Consequences: never read `t` at module scope (a constant built at import time stays English), and sort names with `compareNames` rather than a hard-coded locale. Vitest runs in English; a test that needs German calls `setLocale('de')` and resets it. Playwright runs a second server with `LINKIFY_LANG=de` on port 4174 for `tests/e2e/i18n.spec.ts`; every other spec selects by the English names.
 
 ### Environment variables
 

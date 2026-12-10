@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { t } from '#lib/i18n/index.ts';
 	import type { ActionData } from './$types';
 
 	let { form }: { form: ActionData } = $props();
@@ -9,7 +10,7 @@
 	$effect(() => passwordInput?.focus());
 </script>
 
-<svelte:head><title>Anmelden · Linkify+</title></svelte:head>
+<svelte:head><title>{t.login.title} · Linkify+</title></svelte:head>
 
 <main class="flex min-h-full items-center justify-center p-6">
 	<form
@@ -27,10 +28,10 @@
 			Linkify<span class="text-brand-500">+</span>
 		</h1>
 		<p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-			Bitte Passwort eingeben, um fortzufahren.
+			{t.login.prompt}
 		</p>
 
-		<label class="mt-6 block text-sm font-medium" for="password">Passwort</label>
+		<label class="mt-6 block text-sm font-medium" for="password">{t.login.password}</label>
 		<input
 			id="password"
 			name="password"
@@ -50,7 +51,7 @@
 			disabled={submitting}
 			class="bg-brand-600 hover:bg-brand-700 mt-6 w-full rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
 		>
-			{submitting ? 'Anmelden…' : 'Anmelden'}
+			{submitting ? t.login.submitting : t.login.submit}
 		</button>
 	</form>
 </main>

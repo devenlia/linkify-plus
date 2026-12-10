@@ -1,3 +1,5 @@
+import { compareNames, t } from '#lib/i18n/index.ts';
+
 export type Category = {
 	id: number;
 	name: string;
@@ -13,16 +15,10 @@ export type Category = {
 export const SORT_MODES = ['manual', 'name', 'clicks'] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
-export const SORT_MODE_LABELS: Record<SortMode, string> = {
-	manual: 'Manuell',
-	name: 'Name (A–Z)',
-	clicks: 'Meistgenutzt'
-};
-
 export const isSortMode = (value: unknown): value is SortMode =>
 	SORT_MODES.includes(value as SortMode);
 
-const byName = (a: Link, b: Link) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' });
+const byName = (a: Link, b: Link) => compareNames(a.name, b.name);
 
 /** Display order of one category's links. `manual` keeps the stored order. */
 export function sortLinks<T extends Link>(links: T[], mode: SortMode): T[] {
@@ -53,7 +49,7 @@ export type LinkView = Link & { iconSvg: IconMarkup | null; themedLogo?: ThemedL
 export type Layout = 'comfortable' | 'compact' | 'columns';
 export type UiSettings = {
 	layout: Layout;
-	/** Rows of "Häufig benutzt"; 0 hides the section. */
+	/** Rows of "Frequently used"; 0 hides the section. */
 	frequentRows: 0 | 1 | 2;
 	/** `auto` puts a contrasting plate behind image icons that would vanish. */
 	iconPlates: 'auto' | 'off';
@@ -65,11 +61,7 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
 	iconPlates: 'auto'
 };
 
-export const LAYOUT_LABELS: Record<Layout, string> = {
-	comfortable: 'Kacheln',
-	compact: 'Kompakt',
-	columns: 'Spalten'
-};
+export const LAYOUTS: Layout[] = ['comfortable', 'compact', 'columns'];
 
 /** Fills gaps and drops anything invalid, so a bad stored value never breaks the page. */
 export function parseUiSettings(raw: Partial<Record<keyof UiSettings, unknown>>): UiSettings {
@@ -173,7 +165,7 @@ export const tagColor = (color: string | null | undefined): string => color || T
 
 export const UNCATEGORIZED = 0;
 
-/** Why a favicon lookup failed. Shared so the UI can explain it. */
+/** Why a favicon lookup failed. Shared so the UI can explain it (see `t.favicon`). */
 export type FailureCode =
 	| 'cert'
 	| 'dns'
@@ -184,16 +176,5 @@ export type FailureCode =
 	| 'no-icon'
 	| 'network';
 
-const MESSAGES: Record<FailureCode, string> = {
-	cert: 'Zertifikat nicht vertrauenswürdig (selbstsigniert oder abgelaufen). Für interne Dienste LINKIFY_INSECURE_TLS=1 setzen und neu starten.',
-	tls: 'TLS-Verbindung fehlgeschlagen. Läuft der Dienst wirklich über https?',
-	dns: 'Hostname nicht auflösbar. Aus dem Container heraus erreichbar?',
-	refused: 'Verbindung abgelehnt. Falscher Port, oder der Dienst läuft nicht?',
-	timeout: 'Zeitüberschreitung nach 5 Sekunden.',
-	http: 'Die Seite hat mit einem Fehler geantwortet (z. B. Login erforderlich).',
-	'no-icon': 'Die Seite ist erreichbar, hat aber kein nutzbares Favicon.',
-	network: 'Die Seite war nicht erreichbar.'
-};
-
 export const faviconErrorMessage = (code: FailureCode | null | undefined): string | null =>
-	code ? (MESSAGES[code] ?? MESSAGES.network) : null;
+	code ? (t.favicon[code] ?? t.favicon.network) : null;

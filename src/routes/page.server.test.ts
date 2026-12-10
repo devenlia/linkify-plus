@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { actions, load } from './+page.server';
 import { categoryExists, createCategory, listCategories } from '#lib/server/db/categories.ts';
 import { createLink, getLink, listLinks } from '#lib/server/db/links.ts';
+import { setLocale } from '#lib/i18n/index.ts';
 import type { LinkView } from '#lib/types.ts';
 import { getUiSettings } from '#lib/server/db/settings.ts';
 import { createTag, getTag, listTags } from '#lib/server/db/tags.ts';
@@ -193,6 +194,19 @@ describe('refreshIcon', () => {
 		const failure = await fails('refreshIcon', { id: String(id) });
 		expect(failure.status).toBe(422);
 		expect(failure.data.error).toMatch(/Hostname/);
+	});
+
+	it('explains it in the configured language', async () => {
+		const id = createLink(linkInput());
+		mockFetch({ 'https://grafana.lan/': networkError('ENOTFOUND') });
+		setLocale('de');
+		try {
+			expect((await fails('refreshIcon', { id: String(id) })).data.error).toMatch(
+				/Hostname nicht auflösbar/
+			);
+		} finally {
+			setLocale('en');
+		}
 	});
 
 	it('reports an unknown link', async () => {

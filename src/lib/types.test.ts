@@ -64,7 +64,7 @@ describe('faviconErrorMessage', () => {
 		expect(faviconErrorMessage(null)).toBeNull();
 	});
 
-	it('explains every failure code in German', () => {
+	it('explains every failure code', () => {
 		expect(faviconErrorMessage('cert')).toMatch(/LINKIFY_INSECURE_TLS/);
 		expect(faviconErrorMessage('dns')).toMatch(/Hostname/);
 	});

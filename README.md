@@ -44,11 +44,13 @@ no external database and no internet access at runtime, and works on
 - 5,500 bundled category icons — Lucide plus the Simple Icons brand set, searchable in German and English
 - Every icon and logo ships with the image, so nothing is fetched from a CDN at runtime
 - Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
-- "Häufig benutzt" (frequently used) row driven by a click counter: one row, two rows, or off
+- "Frequently used" row driven by a click counter: one row, two rows, or off
 - One password for the whole app, light and dark mode, works without JavaScript
+- English or German interface, set with `LINKIFY_LANG`
 - Multi-arch Docker image (`linux/amd64`, `linux/arm64`) with a built-in health check
 
-The interface is in German. Translations are welcome, see [Contributing](#contributing).
+The interface is in English by default and in German with `LINKIFY_LANG=de`.
+More translations are welcome, see [Contributing](#contributing).
 
 ## Screenshots
 
@@ -57,8 +59,8 @@ settings, and nothing about your links changes between them.
 
 <table>
   <tr>
-    <th width="50%">Kompakt (default)</th>
-    <th width="50%">Spalten</th>
+    <th width="50%">Compact (default)</th>
+    <th width="50%">Columns</th>
   </tr>
   <tr>
     <td>
@@ -75,8 +77,8 @@ settings, and nothing about your links changes between them.
     </td>
   </tr>
   <tr>
-    <th>Kacheln</th>
-    <th>Einstellungen</th>
+    <th>Tiles</th>
+    <th>Settings</th>
   </tr>
   <tr>
     <td>
@@ -118,9 +120,9 @@ Plenty of service logos are black artwork that disappears on a dark tile.
 Logos that come in a light and a dark variant switch automatically; for
 everything else, Linkify+ samples the icon in the browser and puts a
 contrasting plate behind it only when it would otherwise vanish. Set
-"Icon-Hintergrund" to "Nie" to turn that off.
+"Icon background" to "Never" to turn that off.
 
-| Icon-Hintergrund: Nie | Icon-Hintergrund: Automatisch |
+| Icon background: Never | Icon background: Automatic |
 | --- | --- |
 | ![Dark theme without plates: the black Tasmota and dark purple MQTT logos are barely visible](docs/screenshots/contrast-off.png) | ![Dark theme with plates: Tasmota and MQTT sit on a light plate, the other logos are unchanged](docs/screenshots/contrast-auto.png) |
 
@@ -179,6 +181,7 @@ Published to [Docker Hub](https://hub.docker.com/r/devenlia/linkify-plus) for
 | `LINKIFY_DB` | `/data/linkify.db` | Path to the SQLite file. |
 | `LINKIFY_SECRET` | generated | Signs the session cookie. Generated once and stored in the database when unset, so logins survive restarts either way. Changing `LINKIFY_PASSWORD` or `LINKIFY_SECRET` logs out every session. |
 | `ADDRESS_HEADER` / `XFF_DEPTH` | – | Behind a reverse proxy, set to `X-Forwarded-For` / `1` so the login throttle sees client addresses rather than the proxy's. |
+| `LINKIFY_LANG` | `en` | Language of the interface: `en` or `de`. Region suffixes such as `de-AT` are accepted; anything else falls back to English with a warning in the log. |
 | `LINKIFY_INSECURE_TLS` | – | Set to `1` to fetch favicons from hosts with self-signed certificates — the common case for internal services. Disables certificate validation for all outbound requests, which in this app means favicon lookups and nothing else. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. |
 
@@ -207,7 +210,7 @@ under it:
 | No usable favicon | The site is reachable but ships no icon. Pick a symbol or logo, or paste an image URL under "Logo". |
 
 A failed lookup is remembered for 24 hours so a broken host is not re-fetched on
-every save. Two things override that: the **"Icon neu laden"** button in the link
+every save. Two things override that: the **"Reload icon"** button in the link
 dialog, and enabling `LINKIFY_INSECURE_TLS` — a certificate failure recorded
 before the switch was flipped is retried on the next attempt.
 

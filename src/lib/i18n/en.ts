@@ -1,0 +1,181 @@
+/**
+ * English UI strings, and the shape every other language has to match.
+ * Entries that take a value are functions, so a translation can put the value
+ * wherever its grammar wants it.
+ */
+export const en = {
+	common: {
+		save: 'Save',
+		cancel: 'Cancel',
+		close: 'Close',
+		delete: 'Delete',
+		confirmDelete: 'Really delete?',
+		remove: 'Remove',
+		searching: 'Searching …',
+		saveFailed: 'Saving failed.',
+		nameRequired: 'Please enter a name.',
+		noOrder: 'No order was submitted.'
+	},
+	header: {
+		search: 'Search …  (press /)',
+		searchLabel: 'Search links',
+		add: 'Add',
+		closeMenu: 'Close menu',
+		addLink: 'Link',
+		addCategory: 'Category',
+		manageTags: 'Manage tags',
+		reorder: 'Arrange',
+		reorderTitle: 'Arrange links and categories',
+		settings: 'Settings',
+		toggleTheme: 'Toggle theme',
+		logout: 'Log out'
+	},
+	dashboard: {
+		uncategorized: 'Uncategorized',
+		frequent: 'Frequently used',
+		editCategory: (name: string) => `Edit category ${name}`,
+		addLinkTo: (name: string) => `Add link to ${name}`,
+		categoryUp: 'Move category up',
+		categoryDown: 'Move category down',
+		linkEarlier: (name: string) => `Move ${name} earlier`,
+		linkLater: (name: string) => `Move ${name} later`,
+		emptyGroup: 'Nothing here yet. Add a link with + at the top.',
+		noLinks: 'No links yet.',
+		firstLink: 'Add your first link',
+		noMatches: (query: string) => `No matches for “${query}”.`,
+		noTagMatches: 'No link has all of the selected tags.',
+		resetFilter: 'Reset filter'
+	},
+	tile: {
+		tags: (tags: string) => `Tags: ${tags}`,
+		edit: (name: string) => `Edit ${name}`
+	},
+	linkDialog: {
+		titleNew: 'New link',
+		titleEdit: 'Edit link',
+		url: 'URL',
+		urlPlaceholder: 'grafana.home.lan',
+		name: 'Name',
+		namePlaceholder: 'taken from the page',
+		icon: 'Icon',
+		modes: {
+			auto: { label: 'Automatic', hint: 'The favicon is fetched from the site.' },
+			icon: { label: 'Symbol', hint: 'A symbol from the bundled library.' },
+			logo: { label: 'Logo', hint: 'The logo of the service, or your own image URL.' }
+		},
+		noIcon: 'no icon',
+		noSymbol: 'no symbol',
+		noLogo: 'no logo',
+		lookingUp: 'Loading title and icon…',
+		reloading: 'Loading …',
+		reloadIcon: 'Reload icon',
+		reloadFailed: 'The icon could not be loaded.',
+		pickSymbol: 'Choose symbol',
+		otherSymbol: 'Other symbol',
+		pickLogo: 'Choose logo',
+		otherLogo: 'Other logo',
+		customUrl: 'Or your own image URL',
+		customUrlPlaceholder: 'https://example.lan/logo.png',
+		category: 'Category',
+		tags: 'Tags',
+		noTags: 'No tags yet. Create them under',
+		noTagsPath: '+ → Manage tags',
+		more: 'More',
+		description: 'Description'
+	},
+	categoryDialog: {
+		titleNew: 'New category',
+		titleEdit: 'Edit category',
+		icon: 'Icon',
+		pickIcon: 'Choose icon',
+		name: 'Name',
+		parent: 'Subcategory of',
+		noParent: 'None (top level)',
+		hasChildren: 'Has subcategories of its own, so it stays at the top.',
+		sort: 'Sort links',
+		deleteHint:
+			'The links are kept and move to “Uncategorized”, subcategories move up to the top level.'
+	},
+	sortModes: {
+		manual: 'Manual',
+		name: 'Name (A–Z)',
+		clicks: 'Most used'
+	},
+	iconPicker: {
+		title: 'Choose icon',
+		search: 'Search icons … (e.g. server, proxmox, house)',
+		searchLabel: 'Search icons',
+		sets: { all: 'All', lucide: 'Symbols', 'simple-icons': 'Brands' },
+		none: 'No icon',
+		noResults: (query: string) => `No icon for “${query}”.`,
+		credits: 'Lucide (ISC) and Simple Icons (CC0) — bundled, no external requests.'
+	},
+	logoPicker: {
+		title: 'Choose logo',
+		search: 'Search services … (e.g. jellyfin, proxmox, nextcloud)',
+		searchLabel: 'Search logos',
+		noResults: (query: string) => `No logo for “${query}”.`,
+		credits: 'dashboard-icons (Apache-2.0) — bundled, no external requests.'
+	},
+	settings: {
+		title: 'Settings',
+		layout: 'Layout',
+		layouts: { comfortable: 'Tiles', compact: 'Compact', columns: 'Columns' },
+		frequent: 'Frequently used',
+		rows: { 0: 'Off', 1: '1 row', 2: '2 rows' },
+		plates: 'Icon background',
+		platesHint: 'A plate behind icons that would otherwise vanish into the background',
+		plateOptions: { auto: 'Automatic', off: 'Never' }
+	},
+	tagDialog: {
+		title: 'Manage tags',
+		hint: 'New tags get a random colour.',
+		changeColor: (name: string) => `Change colour of ${name}`,
+		nameOf: (name: string) => `Name of ${name}`,
+		confirm: 'Really?',
+		deleteTag: (name: string) => `Delete ${name}`,
+		color: (color: string) => `Colour ${color}`,
+		empty: 'No tags yet. Create the first one below.',
+		reroll: 'Pick another colour',
+		newTag: 'New tag',
+		create: 'Create',
+		createFailed: 'Creating failed.'
+	},
+	login: {
+		title: 'Log in',
+		prompt: 'Please enter the password to continue.',
+		password: 'Password',
+		submit: 'Log in',
+		submitting: 'Logging in…',
+		throttled: 'Too many attempts. Please wait a moment.',
+		wrong: 'Wrong password.'
+	},
+	error: {
+		fallback: 'Something went wrong.',
+		back: 'Back to the dashboard'
+	},
+	errors: {
+		invalidUrl: 'Please enter a valid URL.',
+		categoryGone: 'This category no longer exists. Please reload the page.',
+		linkGone: 'This link no longer exists. Please reload the page.',
+		tagGone: 'This tag no longer exists. Please reload the page.',
+		unknownLink: 'Unknown link.',
+		unknownCategory: 'Unknown category.',
+		unknownTag: 'Unknown tag.',
+		nestedTooDeep: 'Subcategories cannot have subcategories of their own.',
+		parentHasChildren: 'This category has subcategories of its own, so it stays at the top.',
+		tagExists: (name: string) => `The tag “${name}” already exists.`
+	},
+	favicon: {
+		cert: 'Certificate not trusted (self-signed or expired). For internal services, set LINKIFY_INSECURE_TLS=1 and restart.',
+		tls: 'TLS connection failed. Does the service really use https?',
+		dns: 'Hostname cannot be resolved. Is it reachable from inside the container?',
+		refused: 'Connection refused. Wrong port, or is the service not running?',
+		timeout: 'Timed out after 5 seconds.',
+		http: 'The page answered with an error (a login may be required).',
+		'no-icon': 'The page is reachable but has no usable favicon.',
+		network: 'The page could not be reached.'
+	}
+};
+
+export type Messages = typeof en;

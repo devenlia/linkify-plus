@@ -7,8 +7,8 @@ test.beforeEach(async ({ page }) => {
 
 async function openCategory(page: import('@playwright/test').Page, name: string) {
 	await section(page, name).getByRole('heading').hover();
-	await page.getByRole('button', { name: `Kategorie ${name} bearbeiten` }).click();
-	const dialog = page.getByRole('dialog', { name: 'Kategorie bearbeiten' });
+	await page.getByRole('button', { name: `Edit category ${name}` }).click();
+	const dialog = page.getByRole('dialog', { name: 'Edit category' });
 	await expect(dialog).toBeVisible();
 	return dialog;
 }
@@ -39,14 +39,14 @@ test('deleting asks first and keeps the links', async ({ page }) => {
 	await createLink(page, { name: link, category: name });
 
 	const dialog = await openCategory(page, name);
-	await dialog.getByRole('button', { name: 'Löschen' }).click();
+	await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
 	// Nothing is gone yet.
 	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: 'Wirklich löschen?' }).click();
+	await dialog.getByRole('button', { name: 'Really delete?' }).click();
 
 	await expect(dialog).toBeHidden();
 	await expect(section(page, name)).toHaveCount(0);
-	await expect(tile(section(page, 'Ohne Kategorie'), link)).toBeVisible();
+	await expect(tile(section(page, 'Uncategorized'), link)).toBeVisible();
 });
 
 test('an abandoned rename does not come back', async ({ page }) => {
@@ -55,7 +55,7 @@ test('an abandoned rename does not come back', async ({ page }) => {
 
 	const dialog = await openCategory(page, name);
 	await dialog.getByLabel('Name').fill('Verworfen');
-	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
 	await openCategory(page, name);
 	await expect(dialog.getByLabel('Name')).toHaveValue(name);

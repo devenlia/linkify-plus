@@ -7,7 +7,7 @@ async function setup(page: Page): Promise<{ name: string; group: Locator; links:
 	await createCategory(page, name);
 	const links = [unique('Eins'), unique('Zwei'), unique('Drei')];
 	for (const link of links) await createLink(page, { name: link, category: name });
-	await page.getByRole('button', { name: 'Anordnen' }).click();
+	await page.getByRole('button', { name: 'Arrange', exact: true }).click();
 	return { name, group: section(page, name), links };
 }
 
@@ -16,7 +16,7 @@ test('the arrow buttons move a link and the order sticks', async ({ page }) => {
 	const [one, two, three] = links;
 
 	await tile(group, three).hover();
-	await page.getByRole('button', { name: `${three} nach vorne` }).click();
+	await page.getByRole('button', { name: `Move ${three} earlier` }).click();
 	await expect.poll(() => order(group)).toEqual([one, three, two]);
 
 	await page.reload();
@@ -61,14 +61,14 @@ test('categories move up and down', async ({ page }) => {
 	const second = unique('Unten');
 	await createCategory(page, first);
 	await createCategory(page, second);
-	await page.getByRole('button', { name: 'Anordnen' }).click();
+	await page.getByRole('button', { name: 'Arrange', exact: true }).click();
 
 	const headings = () =>
 		page.getByRole('region').getByRole('heading', { level: 2 }).allTextContents();
 	const position = async (name: string) => (await headings()).map((h) => h.trim()).indexOf(name);
 
 	const before = await position(second);
-	await section(page, second).getByRole('button', { name: 'Kategorie nach oben' }).click();
+	await section(page, second).getByRole('button', { name: 'Move category up' }).click();
 	await expect.poll(() => position(second)).toBe(before - 1);
 	await expect.poll(() => position(first)).toBe(before);
 });

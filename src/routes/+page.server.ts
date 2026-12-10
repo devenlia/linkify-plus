@@ -41,6 +41,7 @@ import {
 	parseUiSettings,
 	randomTagColor
 } from '#lib/types.ts';
+import { t } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
@@ -107,7 +108,7 @@ async function readLinkForm(
 	data: FormData
 ): Promise<{ input: LinkInput; iconId: number | null } | { error: string }> {
 	const url = normalizeUrl(text(data, 'url'));
-	if (!url) return { error: 'Bitte eine gültige URL angeben.' };
+	if (!url) return { error: t.errors.invalidUrl };
 
 	const typedName = text(data, 'name');
 	// Cached per origin, so this is a no-op for a second link to the same host
@@ -133,8 +134,6 @@ async function readLinkForm(
 	};
 }
 
-const CATEGORY_GONE = 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu laden.';
-
 /**
  * Reads the category form. Subcategories are one level deep: the parent must
  * be a top-level category, and a category with children of its own stays at
@@ -142,16 +141,16 @@ const CATEGORY_GONE = 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu lad
  */
 function readCategoryForm(data: FormData, id: number | null): CategoryInput | { error: string } {
 	const name = text(data, 'name');
-	if (!name) return { error: 'Bitte einen Namen angeben.' };
+	if (!name) return { error: t.common.nameRequired };
 
 	let parentId = optionalNumber(data, 'parentId');
 	if (parentId !== null) {
 		const parent = getCategory(parentId);
 		if (!parent || parent.id === id) parentId = null;
 		else if (parent.parentId !== null) {
-			return { error: 'Unterkategorien können keine weiteren Unterkategorien haben.' };
+			return { error: t.errors.nestedTooDeep };
 		} else if (id !== null && hasChildren(id)) {
-			return { error: 'Diese Kategorie hat selbst Unterkategorien und bleibt deshalb oben.' };
+			return { error: t.errors.parentHasChildren };
 		}
 	}
 
@@ -163,8 +162,6 @@ function readCategoryForm(data: FormData, id: number | null): CategoryInput | { 
 		sortMode: isSortMode(sortMode) ? sortMode : 'manual'
 	};
 }
-
-const LINK_GONE = 'Den Link gibt es nicht mehr. Bitte die Seite neu laden.';
 
 export const actions: Actions = {
 	createLink: async ({ request }) => {
@@ -179,9 +176,9 @@ export const actions: Actions = {
 	updateLink: async ({ request }) => {
 		const data = await request.formData();
 		const id = requireId(data);
-		if (!id) return fail(400, { error: 'Unbekannter Link.' });
+		if (!id) return fail(400, { error: t.errors.unknownLink });
 		// Deleted in another tab: writing its tags would violate the foreign key.
-		if (!linkExists(id)) return fail(404, { error: LINK_GONE });
+		if (!linkExists(id)) return fail(404, { error: t.errors.linkGone });
 
 		const parsed = await readLinkForm(data);
 		if ('error' in parsed) return fail(400, { error: parsed.error });
@@ -193,7 +190,7 @@ export const actions: Actions = {
 
 	deleteLink: async ({ request }) => {
 		const id = requireId(await request.formData());
-		if (!id) return fail(400, { error: 'Unbekannter Link.' });
+		if (!id) return fail(400, { error: t.errors.unknownLink });
 		deleteLink(id);
 		return { success: true };
 	},
@@ -201,7 +198,7 @@ export const actions: Actions = {
 	refreshIcon: async ({ request }) => {
 		const id = requireId(await request.formData());
 		const link = id ? getLink(id) : undefined;
-		if (!link) return fail(404, { error: LINK_GONE });
+		if (!link) return fail(404, { error: t.errors.linkGone });
 
 		const site = await resolveSite(link.url, { force: true, title: false });
 		setLinkIcon(link.id, site.iconId);
@@ -223,18 +220,18 @@ export const actions: Actions = {
 	updateCategory: async ({ request }) => {
 		const data = await request.formData();
 		const id = requireId(data);
-		if (!id) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		if (!categoryExists(id)) return fail(404, { error: CATEGORY_GONE });
+		if (!id) return fail(400, { error: t.common.nameRequired });
+		if (!categoryExists(id)) return fail(404, { error: t.errors.categoryGone });
 		const parsed = readCategoryForm(data, id);
 		if ('error' in parsed) return fail(400, { error: parsed.error });
-		if (!updateCategory(id, parsed)) return fail(404, { error: CATEGORY_GONE });
+		if (!updateCategory(id, parsed)) return fail(404, { error: t.errors.categoryGone });
 		return { success: true };
 	},
 
 	deleteCategory: async ({ request }) => {
 		const id = requireId(await request.formData());
-		if (!id) return fail(400, { error: 'Unbekannte Kategorie.' });
-		// Links survive and move to the "Ohne Kategorie" group.
+		if (!id) return fail(400, { error: t.errors.unknownCategory });
+		// Links survive and move to the "Uncategorized" group.
 		deleteCategory(id);
 		return { success: true };
 	},
@@ -242,10 +239,10 @@ export const actions: Actions = {
 	createTag: async ({ request }) => {
 		const data = await request.formData();
 		const name = tagName(data);
-		if (!name) return fail(400, { error: 'Bitte einen Namen angeben.' });
+		if (!name) return fail(400, { error: t.common.nameRequired });
 		// Tag names are unique regardless of case; never touch the existing one.
 		if (!createTag(name, colorOf(data, randomTagColor()))) {
-			return fail(409, { error: `Den Tag „${name}“ gibt es schon.` });
+			return fail(409, { error: t.errors.tagExists(name) });
 		}
 		return { success: true };
 	},
@@ -254,11 +251,11 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const id = requireId(data);
 		const name = tagName(data);
-		if (!id || !name) return fail(400, { error: 'Bitte einen Namen angeben.' });
+		if (!id || !name) return fail(400, { error: t.common.nameRequired });
 		const tag = getTag(id);
-		if (!tag) return fail(404, { error: 'Den Tag gibt es nicht mehr. Bitte die Seite neu laden.' });
+		if (!tag) return fail(404, { error: t.errors.tagGone });
 		// Tag names are NOCASE unique, so this would violate the index.
-		if (tagNameTaken(name, id)) return fail(409, { error: `Den Tag „${name}“ gibt es schon.` });
+		if (tagNameTaken(name, id)) return fail(409, { error: t.errors.tagExists(name) });
 		// A rename without a valid colour keeps the colour it had.
 		updateTag(id, name, colorOf(data, tag.color));
 		return { success: true };
@@ -266,7 +263,7 @@ export const actions: Actions = {
 
 	deleteTag: async ({ request }) => {
 		const id = requireId(await request.formData());
-		if (!id) return fail(400, { error: 'Unbekannter Tag.' });
+		if (!id) return fail(400, { error: t.errors.unknownTag });
 		// Removes it from every link it was attached to.
 		deleteTag(id);
 		return { success: true };
@@ -275,10 +272,10 @@ export const actions: Actions = {
 	reorderLinks: async ({ request }) => {
 		const data = await request.formData();
 		const ids = parseIdList(text(data, 'ids'));
-		if (!ids.length) return fail(400, { error: 'Keine Reihenfolge übermittelt.' });
+		if (!ids.length) return fail(400, { error: t.common.noOrder });
 		const categoryId = optionalNumber(data, 'categoryId');
 		if (categoryId !== null && !categoryExists(categoryId)) {
-			return fail(404, { error: CATEGORY_GONE });
+			return fail(404, { error: t.errors.categoryGone });
 		}
 		reorderLinks(categoryId, ids);
 		return { success: true };
@@ -286,7 +283,7 @@ export const actions: Actions = {
 
 	reorderCategories: async ({ request }) => {
 		const ids = parseIdList(text(await request.formData(), 'ids'));
-		if (!ids.length) return fail(400, { error: 'Keine Reihenfolge übermittelt.' });
+		if (!ids.length) return fail(400, { error: t.common.noOrder });
 		reorderCategories(ids);
 		return { success: true };
 	},

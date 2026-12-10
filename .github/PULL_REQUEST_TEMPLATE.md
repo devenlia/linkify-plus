@@ -14,5 +14,5 @@
 
 - [ ] `pnpm check` and `pnpm test` pass (and `pnpm test:e2e` for UI changes)
 - [ ] A bug fix comes with a test that fails without it
-- [ ] UI text is German, code and comments are English
+- [ ] New UI text is in both `src/lib/i18n/en.ts` and `de.ts`, code and comments are English
 - [ ] User-visible changes are listed under `Unreleased` in `CHANGELOG.md`

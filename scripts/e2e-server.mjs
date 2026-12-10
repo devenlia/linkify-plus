@@ -8,7 +8,8 @@
  */
 import { mkdirSync, rmSync } from 'node:fs';
 
-const dir = new URL('../.e2e/db/', import.meta.url);
+// One directory per server, so the German instance never sees the other's data.
+const dir = new URL(`../.e2e/${process.env.E2E_DB_DIR ?? 'db'}/`, import.meta.url);
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 

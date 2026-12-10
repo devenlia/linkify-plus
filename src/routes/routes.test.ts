@@ -172,7 +172,7 @@ describe('login', () => {
 			thrown(() =>
 				loginLoad(
 					event({
-						locals: { authed: true },
+						locals: { authed: true, lang: 'en' },
 						url: new URL(`http://links.lan/login?redirectTo=${encodeURIComponent(target)}`)
 					}) as never
 				)

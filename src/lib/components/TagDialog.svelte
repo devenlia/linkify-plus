@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
+	import { t } from '#lib/i18n/index.ts';
 	import { randomTagColor, TAG_COLORS, type Tag } from '#lib/types.ts';
 
 	let { open = $bindable(), tags }: { open: boolean; tags: Tag[] } = $props();
@@ -32,7 +33,7 @@
 	/** Shared by every row form; keeps the dialog open so more edits can follow. */
 	const submit: SubmitFunction = () => async ({ result, update }) => {
 		if (result.type === 'failure') {
-			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
+			error = String(result.data?.error ?? t.common.saveFailed);
 			return;
 		}
 		error = null;
@@ -61,9 +62,9 @@
 	<div class="flex max-h-[85vh] flex-col">
 		<div class="flex items-center justify-between gap-3 border-b border-slate-200 p-6 dark:border-slate-800">
 			<div>
-				<h2 id="tag-dialog-title-{uid}" class="text-lg font-semibold">Tags verwalten</h2>
+				<h2 id="tag-dialog-title-{uid}" class="text-lg font-semibold">{t.tagDialog.title}</h2>
 				<p class="mt-0.5 text-xs text-slate-500">
-					Neue Tags bekommen automatisch eine zufällige Farbe.
+					{t.tagDialog.hint}
 				</p>
 			</div>
 			<button
@@ -71,7 +72,7 @@
 				onclick={() => (open = false)}
 				class="rounded-lg px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
 			>
-				Schließen
+				{t.common.close}
 			</button>
 		</div>
 
@@ -93,7 +94,7 @@
 							<button
 								type="button"
 								onclick={() => (palette = palette === tag.id ? null : tag.id)}
-								aria-label="Farbe von {tag.name} ändern"
+								aria-label={t.tagDialog.changeColor(tag.name)}
 								class="size-7 shrink-0 rounded-full ring-1 ring-slate-900/10 dark:ring-white/20"
 								style="background: {tag.color}"
 							></button>
@@ -103,7 +104,7 @@
 								value={tag.name}
 								maxlength="32"
 								required
-								aria-label="Name von {tag.name}"
+								aria-label={t.tagDialog.nameOf(tag.name)}
 								class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
 							/>
 
@@ -111,7 +112,7 @@
 								type="submit"
 								class="shrink-0 rounded-lg px-2.5 py-1.5 text-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
 							>
-								Speichern
+								{t.common.save}
 							</button>
 
 							{#if confirming === tag.id}
@@ -122,16 +123,16 @@
 									formnovalidate
 									class="shrink-0 rounded-lg bg-red-600 px-2.5 py-1.5 text-sm font-medium text-white hover:bg-red-700"
 								>
-									Wirklich?
+									{t.tagDialog.confirm}
 								</button>
 							{:else}
 								<button
 									type="button"
 									onclick={() => (confirming = tag.id)}
-									aria-label="{tag.name} löschen"
+									aria-label={t.tagDialog.deleteTag(tag.name)}
 									class="shrink-0 rounded-lg px-2.5 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
 								>
-									Löschen
+									{t.common.delete}
 								</button>
 							{/if}
 						</div>
@@ -142,7 +143,7 @@
 									<button
 										type="button"
 										onclick={(event) => pickColor(event, color)}
-										aria-label="Farbe {color}"
+										aria-label={t.tagDialog.color(color)}
 										class="size-6 rounded-full ring-1 ring-slate-900/10 dark:ring-white/20
 											{color === tag.color ? 'ring-2 ring-slate-900 dark:ring-white' : ''}"
 										style="background: {color}"
@@ -156,7 +157,7 @@
 
 				{#if !tags.length}
 					<p class="py-6 text-center text-sm text-slate-500">
-						Noch keine Tags. Leg unten den ersten an.
+						{t.tagDialog.empty}
 					</p>
 				{/if}
 			</div>
@@ -167,7 +168,7 @@
 				use:enhance={() =>
 					async ({ result, update }) => {
 						if (result.type === 'failure') {
-							error = String(result.data?.error ?? 'Anlegen fehlgeschlagen.');
+							error = String(result.data?.error ?? t.tagDialog.createFailed);
 							return;
 						}
 						error = null;
@@ -182,8 +183,8 @@
 				<button
 					type="button"
 					onclick={() => (newColor = randomTagColor())}
-					aria-label="Andere Farbe würfeln"
-					title="Andere Farbe würfeln"
+					aria-label={t.tagDialog.reroll}
+					title={t.tagDialog.reroll}
 					class="size-7 shrink-0 rounded-full ring-1 ring-slate-900/10 dark:ring-white/20"
 					style="background: {newColor}"
 				></button>
@@ -192,14 +193,14 @@
 					bind:value={newName}
 					maxlength="32"
 					required
-					placeholder="Neuer Tag"
+					placeholder={t.tagDialog.newTag}
 					class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
 				/>
 				<button
 					type="submit"
 					class="bg-brand-600 hover:bg-brand-700 shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-white"
 				>
-					Anlegen
+					{t.tagDialog.create}
 				</button>
 			</form>
 		</div>

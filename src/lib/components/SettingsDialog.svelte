@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
-	import { LAYOUT_LABELS, type Layout, type UiSettings } from '#lib/types.ts';
+	import { t } from '#lib/i18n/index.ts';
+	import { LAYOUTS, type Layout, type UiSettings } from '#lib/types.ts';
 
 	let { open = $bindable(), settings }: { open: boolean; settings: UiSettings } = $props();
 	const uid = $props.id();
@@ -28,23 +29,18 @@
 
 	const handleResult: SubmitFunction = () => async ({ result, update }) => {
 		if (result.type === 'failure') {
-			error = String(result.data?.error ?? 'Speichern fehlgeschlagen.');
+			error = String(result.data?.error ?? t.common.saveFailed);
 			return;
 		}
 		open = false;
 		await update({ reset: false });
 	};
 
-	const layouts = Object.entries(LAYOUT_LABELS) as [Layout, string][];
-	const rows: [string, string][] = [
-		['0', 'Aus'],
-		['1', '1 Zeile'],
-		['2', '2 Zeilen']
-	];
-	const plateOptions: ['auto' | 'off', string][] = [
-		['auto', 'Automatisch'],
-		['off', 'Nie']
-	];
+	const layouts = LAYOUTS.map((value) => [value, t.settings.layouts[value]] as const);
+	const rows = ([0, 1, 2] as const).map((value) => [String(value), t.settings.rows[value]] as const);
+	const plateOptions = (['auto', 'off'] as const).map(
+		(value) => [value, t.settings.plateOptions[value]] as const
+	);
 </script>
 
 {#snippet choice(name: string, value: string, label: string, checked: boolean, onpick: () => void)}
@@ -65,10 +61,10 @@
 	class="m-auto max-h-[90vh] w-[min(30rem,92vw)] overflow-y-auto rounded-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-900/50 dark:bg-slate-900 dark:text-slate-100"
 >
 	<form method="POST" action="?/saveSettings" use:enhance={handleResult} class="flex flex-col gap-5 p-6">
-		<h2 id="settings-dialog-title-{uid}" class="text-lg font-semibold">Einstellungen</h2>
+		<h2 id="settings-dialog-title-{uid}" class="text-lg font-semibold">{t.settings.title}</h2>
 
 		<fieldset class="flex flex-wrap items-center justify-between gap-2">
-			<legend class="float-left text-sm font-medium">Anordnung</legend>
+			<legend class="float-left text-sm font-medium">{t.settings.layout}</legend>
 			<div class="flex gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
 				{#each layouts as [value, label] (value)}
 					{@render choice('layout', value, label, layout === value, () => (layout = value))}
@@ -77,7 +73,7 @@
 		</fieldset>
 
 		<fieldset class="flex flex-wrap items-center justify-between gap-2">
-			<legend class="float-left text-sm font-medium">Häufig benutzt</legend>
+			<legend class="float-left text-sm font-medium">{t.settings.frequent}</legend>
 			<div class="flex gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
 				{#each rows as [value, label] (value)}
 					{@render choice('frequentRows', value, label, frequentRows === value, () => (frequentRows = value))}
@@ -87,9 +83,9 @@
 
 		<fieldset class="flex flex-wrap items-center justify-between gap-2">
 			<legend class="float-left text-sm font-medium">
-				Icon-Hintergrund
+				{t.settings.plates}
 				<span class="block text-xs font-normal text-slate-500">
-					Platte hinter Icons, die sonst im Hintergrund verschwinden
+					{t.settings.platesHint}
 				</span>
 			</legend>
 			<div class="flex gap-0.5 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
@@ -107,13 +103,13 @@
 				onclick={() => (open = false)}
 				class="rounded-lg px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
 			>
-				Abbrechen
+				{t.common.cancel}
 			</button>
 			<button
 				type="submit"
 				class="bg-brand-600 hover:bg-brand-700 rounded-lg px-4 py-2 text-sm font-medium text-white"
 			>
-				Speichern
+				{t.common.save}
 			</button>
 		</div>
 	</form>

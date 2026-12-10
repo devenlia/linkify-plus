@@ -31,7 +31,8 @@
 		"test:watch": "vitest",
 		"test:e2e": "vite build && playwright test",
 		"start": "node build",
-		"logos:sync": "node scripts/sync-logos.mjs"
+		"logos:sync": "node scripts/sync-logos.mjs",
+		"screenshots": "node scripts/screenshots.mjs"
 	},
 	"devDependencies": {
 		"@iconify-json/lucide": "^1.2.125",

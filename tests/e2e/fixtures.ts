@@ -5,7 +5,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * without any network access, and /login has both a title and an icon.
  */
 export const SELF_URL = 'http://127.0.0.1:4173/login';
-export const SELF_TITLE = 'Anmelden · Linkify+';
+export const SELF_TITLE = 'Log in · Linkify+';
 /**
  * Connection refused immediately, so a lookup fails fast. Not one of the
  * classic dead ports like 9: fetch refuses those outright as "bad ports".
@@ -25,16 +25,16 @@ const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const tile = (scope: Page | Locator, name: string): Locator =>
 	scope.getByRole('link', { name: new RegExp(`^${escape(name)}( Tags: .*)?$`) });
 
-export async function openAddMenu(page: Page, item: 'Link' | 'Kategorie' | 'Tags verwalten') {
-	await page.getByRole('button', { name: 'Hinzufügen' }).click();
+export async function openAddMenu(page: Page, item: 'Link' | 'Category' | 'Manage tags') {
+	await page.getByRole('button', { name: 'Add', exact: true }).click();
 	await page.getByRole('menuitem', { name: item }).click();
 }
 
 export async function createCategory(page: Page, name: string): Promise<Locator> {
-	await openAddMenu(page, 'Kategorie');
-	const dialog = page.getByRole('dialog', { name: 'Neue Kategorie' });
+	await openAddMenu(page, 'Category');
+	const dialog = page.getByRole('dialog', { name: 'New category' });
 	await dialog.getByLabel('Name').fill(name);
-	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(dialog).toBeHidden();
 	const created = section(page, name);
 	await expect(created).toBeVisible();
@@ -48,22 +48,22 @@ export async function createLink(
 	if (category) {
 		const group = section(page, category);
 		await group.getByRole('heading').hover();
-		await group.getByRole('button', { name: `Link in ${category} anlegen` }).click();
+		await group.getByRole('button', { name: `Add link to ${category}` }).click();
 	} else {
 		await openAddMenu(page, 'Link');
 	}
-	const dialog = page.getByRole('dialog', { name: 'Neuer Link' });
+	const dialog = page.getByRole('dialog', { name: 'New link' });
 	await dialog.getByLabel('Name').fill(name);
 	await dialog.getByLabel('URL').fill(url);
-	await dialog.getByRole('button', { name: 'Speichern' }).click();
+	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(dialog).toBeHidden();
 	await expect(tile(page, name).first()).toBeVisible();
 }
 
 export async function editLink(page: Page, scope: Locator, name: string): Promise<Locator> {
 	await tile(scope, name).hover();
-	await scope.getByRole('button', { name: `${name} bearbeiten` }).click();
-	const dialog = page.getByRole('dialog', { name: 'Link bearbeiten' });
+	await scope.getByRole('button', { name: `Edit ${name}` }).click();
+	const dialog = page.getByRole('dialog', { name: 'Edit link' });
 	await expect(dialog).toBeVisible();
 	return dialog;
 }
