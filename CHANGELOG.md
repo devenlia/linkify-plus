@@ -42,6 +42,14 @@ While the version is `0.x`, a minor release may contain breaking changes.
   GHSA-rqp5-r3wg-vg35, GHSA-mw6w-2fmv-pvw3 and GHSA-rqw3-x7hx-mm3p).
 - Upgrade Vite to 8.4 and pin `source-map-js` to a fixed release; both are
   build tooling and never shipped in the image.
+- The session signature uses a scrypt-derived key of `LINKIFY_PASSWORD`
+  instead of a plain SHA-256 hash, and the login compares scrypt keys. **Every
+  existing session is logged out once after upgrading.**
+- The logo sanitiser repeats its passes until nothing changes, also removes
+  unquoted event handlers and `javascript:` links, and drops any logo that
+  still looks active afterwards. A test checks every vendored logo. None of the
+  shipped logos was affected.
+- The Docker workflow runs with a read-only `GITHUB_TOKEN`.
 
 ## [0.2.0] - 2026-12-03
 

@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import * as env from '$app/env/private';
 import { getSetting, setSetting } from './db/settings';
 
@@ -46,16 +46,32 @@ function secret(): string {
 	return stored;
 }
 
-const sha256 = (value: string): string => createHash('sha256').update(value).digest('hex');
+/**
+ * The password never touches a fast hash: it is stretched with scrypt, salted
+ * with the instance secret. That costs tens of milliseconds, so the key of the
+ * configured password is derived once and reused until the password or the
+ * secret changes; a login attempt pays for its own input only.
+ */
+const deriveKey = (password: string, salt: string): Buffer =>
+	scryptSync(password, `linkify-plus:${salt}`, 32);
+
+let passwordKeyCache: { password: string; secret: string; key: Buffer } | null = null;
+
+function passwordKey(): Buffer {
+	const password = env.LINKIFY_PASSWORD ?? '';
+	const salt = secret();
+	if (passwordKeyCache?.password !== password || passwordKeyCache.secret !== salt) {
+		passwordKeyCache = { password, secret: salt, key: deriveKey(password, salt) };
+	}
+	return passwordKeyCache.key;
+}
 
 /**
  * The password is part of what is signed, so changing it logs out every
  * existing session — the reason one usually changes a password.
  */
 const sign = (expires: string): string =>
-	createHmac('sha256', secret())
-		.update(`${expires}:${sha256(env.LINKIFY_PASSWORD ?? '')}`)
-		.digest('hex');
+	createHmac('sha256', secret()).update(`${expires}:`).update(passwordKey()).digest('hex');
 
 function safeEqual(a: string, b: string): boolean {
 	const left = Buffer.from(a);
@@ -81,8 +97,8 @@ export function verifySessionToken(token: string | undefined): boolean {
 export function checkPassword(input: string): boolean {
 	const expected = env.LINKIFY_PASSWORD;
 	if (!expected) return false;
-	// Hash both sides first so the comparison is length-independent.
-	return safeEqual(sha256(input), sha256(expected));
+	// Both keys are 32 bytes, so the comparison is length-independent.
+	return timingSafeEqual(deriveKey(input, secret()), passwordKey());
 }
 
 const REDIRECT_BASE = 'http://linkify.invalid';
