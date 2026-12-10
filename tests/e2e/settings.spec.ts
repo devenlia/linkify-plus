@@ -111,11 +111,15 @@ test('the column view uses the width and holds still while dragging', async ({ p
 	// Drag the link over the other card: the preview moves it there, and no
 	// card may change its column while that happens.
 	const source = (await tile(section(page, first), one).boundingBox())!;
-	const target = (await tile(section(page, second), two).boundingBox())!;
 	await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
 	await page.mouse.down();
-	await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
-	await expect.poll(() => order(section(page, second))).toContain(one);
+	// On its way the link previews in every card it crosses, which can push the
+	// target card down; aim at wherever the target is now until it arrives.
+	await expect(async () => {
+		const target = (await tile(section(page, second), two).boundingBox())!;
+		await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+		expect(await order(section(page, second))).toContain(one);
+	}).toPass({ timeout: 5000 });
 	expect(await cardLefts(page)).toEqual(arranged);
 
 	// Released outside every list: nothing is saved.
