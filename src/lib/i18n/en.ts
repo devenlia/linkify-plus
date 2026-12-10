@@ -30,7 +30,7 @@ export const en = {
 		orderFailed: 'The new order could not be saved.'
 	},
 	header: {
-		search: 'Search …  (press /)',
+		search: 'Search …',
 		searchLabel: 'Search links',
 		add: 'Add',
 		closeMenu: 'Close menu',
