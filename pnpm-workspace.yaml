@@ -1,2 +1,6 @@
 onlyBuiltDependencies:
   - esbuild
+
+overrides:
+  # @tailwindcss/node pins source-map-js 1.2.1 (GHSA-68fv-2mgg-jv7q, build-time only)
+  source-map-js: ^1.2.2

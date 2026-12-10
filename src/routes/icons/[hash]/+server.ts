@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getIconBlob } from '$lib/server/db/icons';
+import { getIconBlob } from '#lib/server/db/icons.ts';
 import type { RequestHandler } from './$types';
 
 /**

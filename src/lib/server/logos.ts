@@ -9,7 +9,7 @@
  * segmented network the favicon fetch is exactly the thing that fails, so a
  * logo picker reaching for a CDN would fail in the same situations.
  */
-import { LOGO_PREFIX, type ThemedLogo } from '$lib/types';
+import { LOGO_PREFIX, type ThemedLogo } from '#lib/types.ts';
 import raw from './logo-index.json?raw';
 
 type Index = {

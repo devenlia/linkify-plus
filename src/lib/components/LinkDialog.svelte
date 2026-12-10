@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import type { SubmitFunction } from '@sveltejs/kit';
+	import type { SubmitFunction } from '$app/forms';
 	import IconPicker from './IconPicker.svelte';
 	import LogoPicker from './LogoPicker.svelte';
 	import {
@@ -15,7 +15,7 @@
 		type IconMode,
 		type LinkView,
 		type Tag
-	} from '$lib/types';
+	} from '#lib/types.ts';
 
 	let {
 		open = $bindable(),

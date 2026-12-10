@@ -23,14 +23,14 @@ User-visible changes get a line under `Unreleased` in `CHANGELOG.md`; contributo
 
 ## Architecture
 
-SvelteKit 2 / Svelte 5 (runes forced on in `vite.config.ts`) with a single SQLite file. Everything server-side lives under `src/lib/server/`, which SvelteKit refuses to bundle into client code.
+SvelteKit 3 / Svelte 5 (runes forced on in `vite.config.ts`) with a single SQLite file. `#lib` is a `package.json` subpath import (SvelteKit 3 dropped `$lib`), so imports carry their extension: `#lib/types.ts`. Everything server-side lives under `src/lib/server/`, which SvelteKit refuses to bundle into client code.
 
 ### Database layer (`src/lib/server/db/`)
 
 - `index.ts` exports a **process-wide singleton connection** cached on `globalThis` (survives HMR) and short-circuits to `undefined` when `building` is true, so `vite build` never opens a file. Also exports `tx()` — `node:sqlite` has no transaction helper — and `now()` for the second-precision integer timestamps used everywhere.
 - Migrations are numbered `.sql` files in `migrations/`, pulled in with `import.meta.glob(..., '?raw', eager)` so they land **inside the bundle** — reading them from disk would break in the container, where only `build/` is copied. The runner applies anything above `PRAGMA user_version` in a transaction. Adding a migration = dropping in `00N_name.sql`; never edit an applied one.
-- Each module (`links`, `categories`, `icons`, `tags`, `settings`) declares a private `Row` type for the snake_case SQL shape and a `toX()` mapper to the camelCase domain type in `$lib/types.ts`. Keep that boundary: snake_case never escapes `db/`.
-- Categories nest **one level deep** (`parent_id`): a parent is always top-level and a category with children cannot become a child. The actions enforce that, not the schema. `listCategories()` returns parents each followed by their own children, so the list renders as is. Deleting a parent promotes its children (`ON DELETE SET NULL`). `sort_mode` (`manual` | `name` | `clicks`) only changes the display order (`sortLinks` in `$lib/types.ts`); the stored `sort_index` stays untouched, and the move buttons are hidden for sorted categories.
+- Each module (`links`, `categories`, `icons`, `tags`, `settings`) declares a private `Row` type for the snake_case SQL shape and a `toX()` mapper to the camelCase domain type in `#lib/types.ts`. Keep that boundary: snake_case never escapes `db/`.
+- Categories nest **one level deep** (`parent_id`): a parent is always top-level and a category with children cannot become a child. The actions enforce that, not the schema. `listCategories()` returns parents each followed by their own children, so the list renders as is. Deleting a parent promotes its children (`ON DELETE SET NULL`). `sort_mode` (`manual` | `name` | `clicks`) only changes the display order (`sortLinks` in `#lib/types.ts`); the stored `sort_index` stays untouched, and the move buttons are hidden for sorted categories.
 - Dashboard settings (`layout`, `frequentRows`, `iconPlates`) are per instance, stored as `ui.*` keys in `settings` and always passed through `parseUiSettings`, so a bad value falls back to the default instead of breaking the page.
 - Tags are **first-class**: they own a colour and survive with no links attached. The orphan purge that used to run inside `setLinkTags`/`deleteLink` is gone on purpose — it would delete a tag the moment it was created in the tag manager. Deletion is explicit only.
 
@@ -42,7 +42,7 @@ The page title is per URL, not per origin, so it is never cached: `resolveSite` 
 
 `/icons/[hash]` serves third-party bytes from our origin, so it sends `Content-Security-Policy: default-src 'none'; sandbox` and `nosniff` — an SVG favicon could otherwise run script when opened directly. Keep those headers.
 
-**Failures are cached too.** A failed lookup writes a `FailureCode` (see `$lib/types.ts`, which also owns the German user-facing messages) and is remembered for 24h. Two things bypass that: `{ force: true }` from the "Icon neu laden" action, and a `cert` failure once `LINKIFY_INSECURE_TLS=1` is on. `LINKIFY_INSECURE_TLS` sets `NODE_TLS_REJECT_UNAUTHORIZED=0` process-wide at import time via `hooks.server.ts`.
+**Failures are cached too.** A failed lookup writes a `FailureCode` (see `#lib/types.ts`, which also owns the German user-facing messages) and is remembered for 24h. Two things bypass that: `{ force: true }` from the "Icon neu laden" action, and a `cert` failure once `LINKIFY_INSECURE_TLS=1` is on. `LINKIFY_INSECURE_TLS` sets `NODE_TLS_REJECT_UNAUTHORIZED=0` process-wide at import time via `hooks.server.ts`.
 
 Fetching private/LAN addresses is **intentional** — it's a homelab dashboard, and only an authenticated user can add links. Don't add SSRF address filtering.
 
@@ -62,9 +62,9 @@ That split is the whole point. The first version bundled the logos as one 6.5 MB
 
 The sync script strips scripts, event handlers, `<foreignObject>` and off-host references from the upstream SVGs. That sanitising is the only thing standing between a third-party SVG and someone opening `/logos/<name>.svg` directly, since static files carry no CSP header — keep it if you touch that script.
 
-A link's icon comes from one of three modes, derived from `links.icon_override` and never stored separately (`iconModeOf` in `$lib/types.ts`): empty means the fetched favicon, `lucide:server` means the icon library, `logo:jellyfin` means this one. Anything else is a pasted image URL or a legacy emoji.
+A link's icon comes from one of three modes, derived from `links.icon_override` and never stored separately (`iconModeOf` in `#lib/types.ts`): empty means the fetched favicon, `lucide:server` means the icon library, `logo:jellyfin` means this one. Anything else is a pasted image URL or a legacy emoji.
 
-**Icon contrast.** About 470 logos ship a light and a dark variant; the sync script writes those files too and records `[light-theme file, dark-theme file]` under `themed` in the index. Upstream's `colors.light/dark` labels are unreliable (`portainer-dark` is the light artwork), so the script ranks variants by the luminance of their fills instead. `LinkIcon` renders both files and lets `dark:` pick. Every other image icon goes through the `plate` action (`$lib/actions/plate.ts`): it samples the image in a 32×32 canvas and sets `data-plate` when most opaque pixels lack contrast against the tile, and `app.css` turns that into a background. Cross-origin images taint the canvas and simply get no plate. Re-vendor a pinned upstream commit with `LOGOS_REF=<sha> pnpm logos:sync`.
+**Icon contrast.** About 470 logos ship a light and a dark variant; the sync script writes those files too and records `[light-theme file, dark-theme file]` under `themed` in the index. Upstream's `colors.light/dark` labels are unreliable (`portainer-dark` is the light artwork), so the script ranks variants by the luminance of their fills instead. `LinkIcon` renders both files and lets `dark:` pick. Every other image icon goes through the `plate` action (`#lib/actions/plate.ts`): it samples the image in a 32×32 canvas and sets `data-plate` when most opaque pixels lack contrast against the tile, and `app.css` turns that into a background. Cross-origin images taint the canvas and simply get no plate. Re-vendor a pinned upstream commit with `LOGOS_REF=<sha> pnpm logos:sync`.
 
 ### Auth
 
@@ -91,9 +91,9 @@ UI strings and user-facing error messages are **German**; code, comments, and co
 
 ### Environment variables
 
-Read via `$env/dynamic/private` so a single image works everywhere. `ORIGIN` must match the URL the app is actually opened with or every POST fails with "Cross-site POST form submissions are forbidden" — the most common deployment issue. See `.env.example` and the README table for the rest.
+Declared in `src/env.ts` (`defineEnvVars`, all optional and read at startup, never inlined) and read via `import * as env from '$app/env/private'`, so a single image works everywhere. Add new variables there. `ORIGIN` must match the URL the app is actually opened with or every POST fails with "Cross-site POST form submissions are forbidden" — the most common deployment issue. See `.env.example` and the README table for the rest.
 
 ### Tests
 
-- **Vitest** files sit next to the code as `*.test.ts` (route tests use names without the `+`, e.g. `src/routes/page.server.test.ts`). `vite.config.ts` gives every file its own process and `LINKIFY_DB=:memory:`; `src/test/setup.ts` points `$env/dynamic/private` at the live `process.env`, because SvelteKit's version is a snapshot and `vi.stubEnv` would not reach it. Helpers in `src/test/helpers.ts`: `resetDb()`, `mockFetch({ url: Response | Error })` (unknown URLs 404), `redirected()`, `networkError(code)`. Actions are called directly with a fake `RequestEvent`; `fail()` results are checked with `isFailure`, `redirect()`/`error()` with `thrown()`.
+- **Vitest** files sit next to the code as `*.test.ts` (route tests use names without the `+`, e.g. `src/routes/page.server.test.ts`). `vite.config.ts` gives every file its own process and `LINKIFY_DB=:memory:`; `src/test/setup.ts` mocks `$app/env/private` with getters over the live `process.env`, because SvelteKit reads the values once at startup and `vi.stubEnv` would not reach it. Helpers in `src/test/helpers.ts`: `resetDb()`, `mockFetch({ url: Response | Error })` (unknown URLs 404), `redirected()`, `networkError(code)`. Actions are called directly with a fake `RequestEvent`; `fail()` results are checked with `isFailure`, `redirect()`/`error()` with `thrown()`.
 - **Playwright** lives in `tests/e2e/` (`*.spec.ts`). `scripts/e2e-server.mjs` starts `build/` on port 4173 with a fresh database in `.e2e/db/`; a setup project logs in once and shares the session. All tests share that database and run on one worker, so create data with `unique()` names instead of assuming an empty dashboard. Links point at the app itself (`SELF_URL`) so favicon lookups work offline. `@playwright/test` is pinned to the version whose Chromium is preinstalled in the dev container.

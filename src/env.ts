@@ -1,0 +1,24 @@
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+// All variables are read when the server starts, never inlined at build time,
+// so a single image works everywhere. All are optional.
+const optional = (value: string | undefined) => value;
+
+export const variables = defineEnvVars({
+	LINKIFY_PASSWORD: {
+		schema: optional,
+		description: 'Login password. Unset means no authentication at all.'
+	},
+	LINKIFY_SECRET: {
+		schema: optional,
+		description: 'Session signing secret. Generated into the settings table when unset.'
+	},
+	LINKIFY_DB: {
+		schema: optional,
+		description: 'Path to the SQLite file. Defaults to ./data/linkify.db.'
+	},
+	LINKIFY_INSECURE_TLS: {
+		schema: optional,
+		description: 'Set to 1 to accept invalid TLS certificates when fetching favicons.'
+	}
+});

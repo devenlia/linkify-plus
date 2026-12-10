@@ -1,4 +1,4 @@
-import { isSortMode, type Category, type SortMode } from '$lib/types';
+import { isSortMode, type Category, type SortMode } from '#lib/types.ts';
 import { db, now, tx } from './index';
 
 type Row = {

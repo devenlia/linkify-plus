@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { SubmitFunction } from '@sveltejs/kit';
+	import type { SubmitFunction } from '$app/forms';
 	import CategoryIcon from './CategoryIcon.svelte';
 	import IconPicker from './IconPicker.svelte';
 	import {
@@ -10,7 +10,7 @@
 		type CategoryView,
 		type IconMarkup,
 		type SortMode
-	} from '$lib/types';
+	} from '#lib/types.ts';
 
 	let {
 		open = $bindable(),

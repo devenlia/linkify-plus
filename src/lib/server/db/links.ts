@@ -1,4 +1,4 @@
-import type { Link } from '$lib/types';
+import type { Link } from '#lib/types.ts';
 import { db, now, tx } from './index';
 import { setLinkTags, tagsByLink } from './tags';
 

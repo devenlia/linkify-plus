@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import { registerClick } from '$lib/server/db/links';
+import { registerClick } from '#lib/server/db/links.ts';
 import type { RequestHandler } from './$types';
 
 /** Target of navigator.sendBeacon, so opening a link is never delayed. */

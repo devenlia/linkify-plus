@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import CategoryDialog from '$lib/components/CategoryDialog.svelte';
-	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
-	import LinkDialog from '$lib/components/LinkDialog.svelte';
-	import LinkTile from '$lib/components/LinkTile.svelte';
-	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
-	import TagDialog from '$lib/components/TagDialog.svelte';
-	import { matchesFilter, ui } from '$lib/stores/ui.svelte';
-	import { sortLinks, tagColor, type CategoryView, type LinkView } from '$lib/types';
+	import CategoryDialog from '#lib/components/CategoryDialog.svelte';
+	import CategoryIcon from '#lib/components/CategoryIcon.svelte';
+	import LinkDialog from '#lib/components/LinkDialog.svelte';
+	import LinkTile from '#lib/components/LinkTile.svelte';
+	import SettingsDialog from '#lib/components/SettingsDialog.svelte';
+	import TagDialog from '#lib/components/TagDialog.svelte';
+	import { matchesFilter, ui } from '#lib/stores/ui.svelte.ts';
+	import { sortLinks, tagColor, type CategoryView, type LinkView } from '#lib/types.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();

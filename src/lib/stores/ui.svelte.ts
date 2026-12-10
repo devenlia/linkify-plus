@@ -1,5 +1,5 @@
-import { browser } from '$app/environment';
-import type { CategoryView, Link, LinkView } from '$lib/types';
+import { browser } from '$app/env';
+import type { CategoryView, Link, LinkView } from '#lib/types.ts';
 
 const THEME_KEY = 'linkify-theme';
 

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { env } from '$env/dynamic/private';
-import type { FailureCode } from '$lib/types';
+import * as env from '$app/env/private';
+import type { FailureCode } from '#lib/types.ts';
 import { findIconByOrigin, upsertIcon } from './db/icons';
 
 const USER_AGENT = 'Linkify+/1.0 (+favicon fetcher)';

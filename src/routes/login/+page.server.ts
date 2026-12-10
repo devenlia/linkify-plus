@@ -7,7 +7,7 @@ import {
 	createSessionToken,
 	safeRedirectTarget,
 	SESSION_COOKIE
-} from '$lib/server/auth';
+} from '#lib/server/auth.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {

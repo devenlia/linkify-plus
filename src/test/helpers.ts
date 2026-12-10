@@ -4,7 +4,7 @@
  * only has to be reset between the tests of one file.
  */
 import { vi } from 'vitest';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 
 export function resetDb(): void {
 	db.exec(`
