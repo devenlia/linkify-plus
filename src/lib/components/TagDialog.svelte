@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
+	import { resultError } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { randomTagColor, TAG_COLORS, type Tag } from '#lib/types.ts';
 
@@ -32,8 +33,9 @@
 
 	/** Shared by every row form; keeps the dialog open so more edits can follow. */
 	const submit: SubmitFunction = () => async ({ result, update }) => {
-		if (result.type === 'failure') {
-			error = String(result.data?.error ?? t.common.saveFailed);
+		const message = resultError(result);
+		if (message) {
+			error = message;
 			return;
 		}
 		error = null;
@@ -167,8 +169,9 @@
 				action="?/createTag"
 				use:enhance={() =>
 					async ({ result, update }) => {
-						if (result.type === 'failure') {
-							error = String(result.data?.error ?? t.tagDialog.createFailed);
+						const message = resultError(result, t.tagDialog.createFailed);
+						if (message) {
+							error = message;
 							return;
 						}
 						error = null;

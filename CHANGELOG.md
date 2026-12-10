@@ -10,11 +10,19 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ### Changed
 
+- Dialogs show that they are saving and confirm a save, creation or deletion with a
+  short message at the bottom of the screen.
 - Hovering a link shows its full name above the description or URL, so names cut off
   on a tile can still be read.
 - Secondary text (counts, hints, empty states) and white text on the accent colour
   meet WCAG AA contrast in light and dark mode. The accent colour is a shade darker.
 - The focus ring of a form field sits on its border instead of floating beside it.
+
+### Fixed
+
+- A save that failed on the server or never reached it closed the dialog and lost the
+  input. The dialog now stays open and says what went wrong.
+- A new order that could not be saved snapped back without a word; it is now reported.
 
 ## [0.3.1] - 2026-12-10
 
