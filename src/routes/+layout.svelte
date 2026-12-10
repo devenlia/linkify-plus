@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import Toaster from '#lib/components/Toaster.svelte';
 	import { setLocale, t } from '#lib/i18n/index.ts';
 	import { countClick, ui } from '#lib/stores/ui.svelte.ts';
 
@@ -53,7 +54,11 @@
 			class="sticky top-0 z-10 border-b border-slate-900/5 bg-slate-100/80 backdrop-blur dark:border-white/10 dark:bg-slate-950/80"
 		>
 			<!-- On a phone the search box gets a row of its own instead of being squeezed between the logo and five buttons. -->
-			<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 max-sm:gap-x-1">
+			<div
+				class="mx-auto flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 max-sm:gap-x-1 {data.wide
+					? 'max-w-[112rem]'
+					: 'max-w-6xl'}"
+			>
 				<a href="/" class="mr-auto text-lg font-semibold tracking-tight whitespace-nowrap sm:mr-0">
 					Linkify<span class="text-brand-500">+</span>
 				</a>
@@ -219,4 +224,6 @@
 	{/if}
 
 	{@render children()}
+
+	<Toaster />
 </div>

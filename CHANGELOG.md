@@ -13,10 +13,15 @@ While the version is `0.x`, a minor release may contain breaking changes.
 - On a phone the search box gets a row of its own below the logo and buttons, and the
   header buttons are larger. The `/` shortcut is shown as a key hint instead of in the
   placeholder, and only on devices with a keyboard.
+- Dialogs show that they are saving and confirm a save, creation or deletion with a
+  short message at the bottom of the screen.
 
 ### Fixed
 
 - Focusing a form field on an iPhone no longer zooms the page in.
+- A save that failed on the server or never reached it closed the dialog and lost the
+  input. The dialog now stays open and says what went wrong.
+- A new order that could not be saved snapped back without a word; it is now reported.
 
 ## [0.3.1] - 2026-12-10
 
