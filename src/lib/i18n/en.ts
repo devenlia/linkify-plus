@@ -14,10 +14,23 @@ export const en = {
 		searching: 'Searching …',
 		saveFailed: 'Saving failed.',
 		nameRequired: 'Please enter a name.',
-		noOrder: 'No order was submitted.'
+		noOrder: 'No order was submitted.',
+		saving: 'Saving …',
+		unreachable: 'The server could not be reached. Nothing was saved.',
+		sessionExpired: 'Your session has expired. Please log in again.',
+		dismiss: 'Dismiss'
+	},
+	toast: {
+		linkCreated: (name: string) => `${name} added`,
+		linkSaved: (name: string) => `${name} saved`,
+		linkDeleted: 'Link deleted',
+		categorySaved: 'Category saved',
+		categoryDeleted: 'Category deleted',
+		settingsSaved: 'Settings saved',
+		orderFailed: 'The new order could not be saved.'
 	},
 	header: {
-		search: 'Search …  (press /)',
+		search: 'Search …',
 		searchLabel: 'Search links',
 		add: 'Add',
 		closeMenu: 'Close menu',

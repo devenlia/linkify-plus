@@ -4,7 +4,9 @@
 	import type { SubmitFunction } from '$app/forms';
 	import IconPicker from './IconPicker.svelte';
 	import LogoPicker from './LogoPicker.svelte';
+	import { resultError } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { toasts } from '#lib/stores/toasts.svelte.ts';
 	import {
 		faviconErrorMessage,
 		iconModeOf,
@@ -142,15 +144,32 @@
 		}
 	}
 
-	/** Save and delete both close the dialog once the server agreed. */
-	const handleResult: SubmitFunction = () => async ({ result, update }) => {
-		if (result.type === 'failure') {
-			error = String(result.data?.error ?? t.common.saveFailed);
-			confirmingDelete = false;
-			return;
-		}
-		open = false;
-		await update({ reset: false });
+	/**
+	 * Save (and delete, where there is one) close the dialog once the server
+	 * agreed. Anything else keeps it open with the input intact.
+	 */
+	let saving = $state(false);
+	const handleResult: SubmitFunction = ({ action }) => {
+		saving = true;
+		error = null;
+		return async ({ result, update }) => {
+			saving = false;
+			const message = resultError(result);
+			if (message) {
+				error = message;
+				confirmingDelete = false;
+				return;
+			}
+			open = false;
+			toasts.show(
+				action.search.includes('deleteLink')
+					? t.toast.linkDeleted
+					: link
+						? t.toast.linkSaved(name || link.name)
+						: t.toast.linkCreated(name || url)
+			);
+			await update({ reset: false });
+		};
 	};
 
 	/**
@@ -408,7 +427,8 @@
 				<button
 					type="submit"
 					form={deleteFormId}
-					class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700"
+					disabled={saving}
+					class="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-wait disabled:opacity-70"
 				>
 					{t.common.confirmDelete}
 				</button>
@@ -434,9 +454,12 @@
 				</button>
 				<button
 					type="submit"
-					class="bg-brand-600 hover:bg-brand-700 rounded-lg px-4 py-2 text-sm font-medium text-white"
+					disabled={saving}
+					aria-busy={saving}
+					class="bg-brand-600 hover:bg-brand-700 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white disabled:cursor-wait disabled:opacity-70"
 				>
-					{t.common.save}
+					{#if saving}<span class="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>{/if}
+					{saving ? t.common.saving : t.common.save}
 				</button>
 			</div>
 		</div>
