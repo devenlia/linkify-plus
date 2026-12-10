@@ -30,6 +30,7 @@ import {
 	tagNameTaken,
 	updateTag
 } from '#lib/server/db/tags.ts';
+import { COLUMNS_COOKIE } from '#lib/columns.ts';
 import { getUiSettings, saveUiSettings } from '#lib/server/db/settings.ts';
 import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
 import { getIcon } from '#lib/server/icons.ts';
@@ -44,7 +45,7 @@ import {
 import { t } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({
+export const load: PageServerLoad = ({ cookies }) => ({
 	// The icon sets never leave the server, so each category carries the markup
 	// for its own icon.
 	categories: listCategories().map((category) => ({
@@ -59,8 +60,16 @@ export const load: PageServerLoad = () => ({
 		themedLogo: themedLogo(logoName(link.iconOverride))
 	})),
 	tags: listTags(),
-	settings: getUiSettings()
+	settings: getUiSettings(),
+	// How many cards fit side by side on this device, remembered by the column
+	// view so the server renders the same board the browser will settle on.
+	columnsHint: columnsHint(cookies?.get(COLUMNS_COOKIE))
 });
+
+function columnsHint(raw: string | undefined): number {
+	const value = Number(raw);
+	return Number.isInteger(value) && value >= 1 && value <= 12 ? value : 3;
+}
 
 const text = (data: FormData, key: string): string => String(data.get(key) ?? '').trim();
 
