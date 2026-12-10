@@ -10,6 +10,7 @@
 	import { resultError } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { toasts } from '#lib/stores/toasts.svelte.ts';
+	import { columnCount, COLUMNS_COOKIE, packColumns } from '#lib/columns.ts';
 	import { matchesFilter, ui } from '#lib/stores/ui.svelte.ts';
 	import { sortLinks, tagColor, type CategoryView, type LinkView } from '#lib/types.ts';
 	import type { PageData } from './$types';
@@ -73,6 +74,55 @@
 	/** A parent that only holds subcategories needs no empty grid of its own. */
 	const showsOwnGrid = (group: Group) =>
 		group.links.length > 0 || !group.children.length || (ui.reorderMode && !ui.filtering);
+
+	/*
+	 * Column view. The board reports its width; which card sits in which
+	 * column is computed from data. The weights come from the saved links, not
+	 * the drag preview, so a card never hops to another column mid-drag.
+	 */
+	let board = $state<HTMLElement | null>(null);
+	let fittingColumns = $state<number | null>(null);
+	$effect(() => {
+		const element = board;
+		if (!element) return;
+		const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+		const observer = new ResizeObserver(([entry]) => {
+			const fit = columnCount(entry.contentRect.width, remPx);
+			if (fit === fittingColumns) return;
+			fittingColumns = fit;
+			document.cookie = `${COLUMNS_COOKIE}=${fit}; path=/; max-age=31536000; samesite=lax`;
+		});
+		observer.observe(element);
+		return () => observer.disconnect();
+	});
+
+	const savedCounts = $derived.by(() => {
+		const counts = new Map<number | null, number>();
+		for (const link of data.links) {
+			if (!matchesFilter(link, ui.query, ui.activeTags)) continue;
+			counts.set(link.categoryId, (counts.get(link.categoryId) ?? 0) + 1);
+		}
+		return counts;
+	});
+
+	/** Rough card height in rows: header, sub-headers, links (an empty list counts as one). */
+	function weightOf(group: Group): number {
+		const rows = (category: CategoryView | null) =>
+			Math.max(1, savedCounts.get(category?.id ?? null) ?? 0);
+		return (
+			1.5 +
+			(showsOwnGrid(group) ? rows(group.category) : 0) +
+			group.children.reduce((sum, child) => sum + 1.5 + rows(child.category), 0)
+		);
+	}
+
+	const columns = $derived.by(() => {
+		if (layout !== 'columns') return [];
+		const count = Math.max(1, Math.min(fittingColumns ?? data.columnsHint, groups.length));
+		return packColumns(groups.map(weightOf), count).map((indices) =>
+			indices.map((index) => groups[index])
+		);
+	});
 
 	/** Columns the frequent grid currently has, so it shows whole rows only. */
 	let frequentGrid = $state<HTMLElement | null>(null);
@@ -261,11 +311,14 @@
 		class="group/cat flex items-center gap-1 {level === 3
 			? 'mb-1.5'
 			: layout === 'columns'
-				? 'mb-1 px-1.5 pt-0.5'
+				? 'mb-1.5 px-1.5'
 				: 'mb-2'}"
 	>
 		{#if level === 2}
-			<h2 id="group-{id}" class="flex items-center gap-2 text-sm font-semibold">
+			<h2
+				id="group-{id}"
+				class="flex min-w-0 items-center gap-2 font-semibold {layout === 'columns' ? 'text-base' : 'text-sm'}"
+			>
 				{#if group.category}
 					<CategoryIcon markup={group.category.iconSvg} fallback={group.category.icon} size="size-4" />
 				{/if}
@@ -390,7 +443,35 @@
 	</div>
 {/snippet}
 
-<main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+{#snippet groupSection(group: Group)}
+	<section
+		class={layout === 'columns'
+			? 'rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10'
+			: layout === 'compact'
+				? 'mb-5'
+				: 'mb-8'}
+		aria-labelledby="group-{group.category?.id ?? 'none'}"
+	>
+		{@render header(group, 2)}
+		{#if showsOwnGrid(group)}
+			{@render grid(group)}
+		{/if}
+
+		{#each group.children as child (child.category?.id)}
+			<section
+				class={layout === 'columns'
+					? 'mt-2 border-t border-slate-200 pt-2 dark:border-slate-800'
+					: 'mt-3 ml-2 border-l border-slate-300 pl-3 dark:border-slate-700'}
+				aria-labelledby="group-{child.category?.id}"
+			>
+				{@render header(child, 3)}
+				{@render grid(child)}
+			</section>
+		{/each}
+	</section>
+{/snippet}
+
+<main class="mx-auto w-full flex-1 px-4 py-6 {layout === 'columns' ? 'max-w-[112rem]' : 'max-w-6xl'}">
 	{#if data.tags.length}
 		<div class="mb-6 flex flex-wrap items-center gap-1.5">
 			{#each data.tags as tag (tag.id)}
@@ -438,35 +519,21 @@
 		</section>
 	{/if}
 
-	<div class={layout === 'columns' ? 'columns-1 gap-3 sm:columns-2 lg:columns-3 xl:columns-4' : ''}>
+	{#if layout === 'columns'}
+		<div bind:this={board} class="flex items-start justify-center gap-4">
+			{#each columns as column, index (index)}
+				<div class="flex max-w-[30rem] min-w-0 flex-1 flex-col gap-4">
+					{#each column as group (group.category?.id ?? 0)}
+						{@render groupSection(group)}
+					{/each}
+				</div>
+			{/each}
+		</div>
+	{:else}
 		{#each groups as group (group.category?.id ?? 0)}
-			<section
-				class={layout === 'columns'
-					? 'mb-3 break-inside-avoid rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10'
-					: layout === 'compact'
-						? 'mb-5'
-						: 'mb-8'}
-				aria-labelledby="group-{group.category?.id ?? 'none'}"
-			>
-				{@render header(group, 2)}
-				{#if showsOwnGrid(group)}
-					{@render grid(group)}
-				{/if}
-
-				{#each group.children as child (child.category?.id)}
-					<section
-						class={layout === 'columns'
-							? 'mt-1.5 border-t border-slate-200 pt-1.5 dark:border-slate-800'
-							: 'mt-3 ml-2 border-l border-slate-300 pl-3 dark:border-slate-700'}
-						aria-labelledby="group-{child.category?.id}"
-					>
-						{@render header(child, 3)}
-						{@render grid(child)}
-					</section>
-				{/each}
-			</section>
+			{@render groupSection(group)}
 		{/each}
-	</div>
+	{/if}
 
 	{#if !data.links.length}
 		<div class="rounded-2xl bg-white p-10 text-center dark:bg-slate-900">

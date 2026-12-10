@@ -71,3 +71,13 @@ export async function editLink(page: Page, scope: Locator, name: string): Promis
 /** Link names of a section, in the order they are shown. */
 export const order = (scope: Locator): Promise<string[]> =>
 	scope.locator('a[href] [data-link-name]').allTextContents();
+
+/** Opens the settings dialog, clicks the given choices by label and saves. */
+export async function saveSettings(page: Page, choices: string[]) {
+	await page.getByRole('button', { name: 'Settings', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Settings', exact: true });
+	await expect(dialog).toBeVisible();
+	for (const choice of choices) await dialog.getByText(choice, { exact: true }).click();
+	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(dialog).toBeHidden();
+}
