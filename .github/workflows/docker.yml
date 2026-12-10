@@ -12,6 +12,11 @@ env:
   # e.g. in a fork.
   IMAGE_NAME: ${{ vars.DOCKERHUB_IMAGE || 'devenlia/linkify-plus' }}
 
+# Read-only by default; the reusable CI workflow and the publish job get
+# nothing more. Publishing authenticates against Docker Hub, not GitHub.
+permissions:
+  contents: read
+
 jobs:
   check:
     uses: ./.github/workflows/ci.yml

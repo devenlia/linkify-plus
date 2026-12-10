@@ -61,7 +61,7 @@ Two paths reach the browser, and nothing else: `/api/icons` returns at most 120 
 
 That split is the whole point. The first version bundled the logos as one 6.5 MB JSON and parsed it like the icon sets: it cost **138 MB of RSS**. As static files the same library costs about 3 MB. If you are tempted to "unify" this with `server/icons.ts`, measure first. The icon sets stay in-process because they are rendered as inline SVG so they can inherit `currentColor`; logos are full-colour artwork in an `<img>`, which has no such requirement.
 
-The sync script strips scripts, event handlers, `<foreignObject>` and off-host references from the upstream SVGs. That sanitising is the only thing standing between a third-party SVG and someone opening `/logos/<name>.svg` directly, since static files carry no CSP header — keep it if you touch that script.
+`scripts/svg-sanitize.mjs` strips scripts, event handlers, `<foreignObject>` and every href that is not a fragment or `data:image/`, repeating until nothing changes, then rejects any file that still looks active. `scripts/svg-sanitize.test.ts` also runs it over every committed logo. That sanitising is the only thing standing between a third-party SVG and someone opening `/logos/<name>.svg` directly, since static files carry no CSP header — keep it if you touch that script.
 
 A link's icon comes from one of three modes, derived from `links.icon_override` and never stored separately (`iconModeOf` in `#lib/types.ts`): empty means the fetched favicon, `lucide:server` means the icon library, `logo:jellyfin` means this one. Anything else is a pasted image URL or a legacy emoji.
 
@@ -69,7 +69,7 @@ A link's icon comes from one of three modes, derived from `links.icon_override` 
 
 ### Auth
 
-Stateless: the session cookie is `<expiry>.<hmac>`, so logins survive restarts. The signing secret comes from `LINKIFY_SECRET` or is generated once into the `settings` table; a hash of `LINKIFY_PASSWORD` is part of the signed data, so changing the password logs everyone out. `LINKIFY_PASSWORD` unset means **no auth at all** (warned at boot, deliberate for trusted networks). The gate is `hooks.server.ts`: it sets `locals.authed`, allows `/login` and `/health`, redirects unauthenticated page GETs, and 401s every non-GET and everything under `/api` — form actions are covered by that single check, not per-action.
+Stateless: the session cookie is `<expiry>.<hmac>`, so logins survive restarts. The signing secret comes from `LINKIFY_SECRET` or is generated once into the `settings` table; a scrypt key of `LINKIFY_PASSWORD` (salted with the secret, derived once and cached) is part of the signed data, so changing the password logs everyone out. Never put the password through a fast hash: CodeQL flags it, and a leaked secret plus a cookie would make it brute-forceable. `LINKIFY_PASSWORD` unset means **no auth at all** (warned at boot, deliberate for trusted networks). The gate is `hooks.server.ts`: it sets `locals.authed`, allows `/login` and `/health`, redirects unauthenticated page GETs, and 401s every non-GET and everything under `/api` — form actions are covered by that single check, not per-action.
 
 `redirectTo` after login goes through `safeRedirectTarget`, which parses it like a browser would. A prefix check is not enough: `/\evil.com` is protocol-relative to a browser.
 

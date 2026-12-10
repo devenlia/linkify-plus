@@ -20,7 +20,7 @@ export default defineConfig({
 	test: {
 		// Unit and integration tests live next to the code. Browser tests are
 		// Playwright's (`tests/e2e`, `*.spec.ts`) and never run under Vitest.
-		include: ['src/**/*.test.ts'],
+		include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
 		environment: 'node',
 		setupFiles: ['src/test/setup.ts'],
 		// Every test file gets its own process, so each one starts with a fresh

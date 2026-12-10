@@ -32,6 +32,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { sanitizeSvg } from './svg-sanitize.mjs';
 
 const REPO = 'https://github.com/homarr-labs/dashboard-icons.git';
 const SIZE_CAP = 24 * 1024;
@@ -69,6 +70,7 @@ try {
 	let bytes = 0;
 	let skippedLarge = 0;
 	let skippedMissing = 0;
+	let skippedUnsafe = 0;
 
 	for (const [name, entry] of Object.entries(metadata)) {
 		if (entry.base !== 'svg') continue;
@@ -86,8 +88,11 @@ try {
 			continue;
 		}
 
-		const svg = clean(raw);
-		if (!svg) continue;
+		const svg = sanitizeSvg(raw);
+		if (!svg) {
+			skippedUnsafe += 1;
+			continue;
+		}
 
 		writeFileSync(new URL(file, OUT_DIR), svg);
 		bytes += Buffer.byteLength(svg);
@@ -100,7 +105,7 @@ try {
 			if (!available.has(`${variant}.svg`)) continue;
 			const variantRaw = readFileSync(join(dir, 'svg', `${variant}.svg`), 'utf8');
 			if (Buffer.byteLength(variantRaw) > SIZE_CAP) continue;
-			const variantSvg = clean(variantRaw);
+			const variantSvg = sanitizeSvg(variantRaw);
 			if (variantSvg) variants.push({ name: variant, svg: variantSvg });
 		}
 		if (variants.length > 1) {
@@ -132,35 +137,10 @@ try {
 	console.log(
 		`[logos] ${Object.keys(index).length} logos (${Object.keys(themed).length} themed), ` +
 			`${(bytes / 1024 / 1024).toFixed(1)} MB ` +
-			`(skipped ${skippedLarge} oversized, ${skippedMissing} missing)`
+			`(skipped ${skippedLarge} oversized, ${skippedMissing} missing, ${skippedUnsafe} unsafe)`
 	);
 } finally {
 	rmSync(dir, { recursive: true, force: true });
-}
-
-/**
- * These are served as files, so anything active inside them would run for
- * someone opening the URL directly. Scripts, event handlers, embedded HTML and
- * references to other hosts all go.
- */
-function clean(raw) {
-	const svg = raw
-		.replace(/<\?xml[\s\S]*?\?>/gi, '')
-		.replace(/<!DOCTYPE[\s\S]*?>/gi, '')
-		.replace(/<!--[\s\S]*?-->/g, '')
-		// Both forms: a few upstream files carry an empty self-closing <script/>
-		// left behind by a browser extension when the artwork was saved.
-		.replace(/<script\b[^>]*\/>/gi, '')
-		.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
-		.replace(/<foreignObject\b[^>]*\/>/gi, '')
-		.replace(/<foreignObject\b[^>]*>[\s\S]*?<\/foreignObject\s*>/gi, '')
-		.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '')
-		// Leaves data: URIs alone; only off-host references are dropped.
-		.replace(/\s(?:xlink:)?href\s*=\s*("(?:https?:|\/\/)[^"]*"|'(?:https?:|\/\/)[^']*')/gi, '')
-		.replace(/>\s+</g, '><')
-		.replace(/\s{2,}/g, ' ')
-		.trim();
-	return svg.startsWith('<svg') ? svg : '';
 }
 
 /** Relative luminance (0 = black, 1 = white) of a CSS colour, or null. */

@@ -1,3 +1,4 @@
+import { createHash, createHmac } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	allowLoginAttempt,
@@ -74,6 +75,17 @@ describe('session tokens', () => {
 		const token = createSessionToken();
 		vi.stubEnv('LINKIFY_PASSWORD', 'correct horse');
 		expect(verifySessionToken(token)).toBe(false);
+	});
+
+	it('does not sign a fast hash of the password', () => {
+		// Tokens up to 0.2 signed sha256(password); a leaked secret plus a
+		// cookie made that an offline brute-force target.
+		vi.stubEnv('LINKIFY_SECRET', 'secret');
+		const [expires, signature] = createSessionToken().split('.');
+		const fastHash = createHash('sha256').update('hunter2').digest('hex');
+		const legacy = createHmac('sha256', 'secret').update(`${expires}:${fastHash}`).digest('hex');
+		expect(signature).not.toBe(legacy);
+		expect(verifySessionToken(`${expires}.${legacy}`)).toBe(false);
 	});
 
 	it('is invalidated by a new LINKIFY_SECRET', () => {
