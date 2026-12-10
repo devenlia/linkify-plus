@@ -8,26 +8,17 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added
 
 - English user interface, now the default. Set `LINKIFY_LANG=de` to keep the
   German one. All labels, dialogs and error messages are translated, and the
   page declares the matching `lang`.
-
-### Changed
-
-- **The interface is English unless `LINKIFY_LANG=de` is set.** Existing
-  installs that want to stay German need that variable after upgrading.
-- Sorting links by name follows the rules of the configured language.
-
-## [0.3.0] - 2026-12-10
-
-### Added
-
 - Subcategories: a category can sit inside another one, one level deep. Each
   category chooses how its links are sorted: manually, by name, or by use.
-- Settings dialog with three layouts (Kacheln, Kompakt, Spalten), one or two
-  rows of "Häufig benutzt" or none, and the icon background option.
+- Settings dialog with three layouts (Tiles, Compact, Columns), one or two
+  rows of "Frequently used" or none, and the icon background option.
 - Logos with light and dark variants switch with the theme, and other icons get
   a contrasting plate when they would vanish against the tile.
 - Contributing guide, code of conduct, security policy, issue and pull request
@@ -36,8 +27,11 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ### Changed
 
+- **The interface is English unless `LINKIFY_LANG=de` is set.** Existing
+  installs that want to stay German need that variable after upgrading.
+- Sorting links by name follows the rules of the configured language.
 - The compact layout with one-line tiles is the new default. The previous look
-  is still available as "Kacheln" in the settings.
+  is still available as "Tiles" in the settings.
 - A database migration adds subcategories and per-category sorting on the
   first start. It only adds columns, but back up `data/` before upgrading.
 
