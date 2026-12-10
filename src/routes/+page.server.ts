@@ -30,6 +30,7 @@ import {
 	tagNameTaken,
 	updateTag
 } from '#lib/server/db/tags.ts';
+import { COLUMNS_COOKIE } from '#lib/columns.ts';
 import { readUiSettings, writeUiSettings } from '#lib/server/ui-settings.ts';
 import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
 import { getIcon } from '#lib/server/icons.ts';
@@ -59,8 +60,16 @@ export const load: PageServerLoad = ({ cookies }) => ({
 		themedLogo: themedLogo(logoName(link.iconOverride))
 	})),
 	tags: listTags(),
-	settings: readUiSettings(cookies)
+	settings: readUiSettings(cookies),
+	// How many cards fit side by side on this device, remembered by the column
+	// view so the server renders the same board the browser will settle on.
+	columnsHint: columnsHint(cookies?.get(COLUMNS_COOKIE))
 });
+
+function columnsHint(raw: string | undefined): number {
+	const value = Number(raw);
+	return Number.isInteger(value) && value >= 1 && value <= 12 ? value : 3;
+}
 
 const text = (data: FormData, key: string): string => String(data.get(key) ?? '').trim();
 
