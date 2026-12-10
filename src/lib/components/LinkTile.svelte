@@ -37,6 +37,9 @@
 		if (selected) anchor?.scrollIntoView({ block: 'nearest' });
 	});
 
+	/** The name leads: tiles cut long names off, and this is where they can be read in full. */
+	const tooltip = $derived(`${link.name}\n${link.description || link.url}`);
+
 	const shape = $derived(
 		variant === 'tile'
 			? 'flex-col gap-2 rounded-tile p-3 text-center shadow-sm ring-1 ring-slate-900/5 hover:-translate-y-0.5 hover:shadow-md dark:ring-white/10 bg-white dark:bg-slate-900'
@@ -60,7 +63,7 @@
 		data-selected={selected || undefined}
 		target="_blank"
 		rel="noopener noreferrer"
-		title={link.description || link.url}
+		title={tooltip}
 		onclick={() => countClick(link.id)}
 		class="flex h-full items-center transition {shape}
 			{selected ? 'outline-brand-500 dark:outline-brand-400 outline-2 outline-offset-2' : ''}
