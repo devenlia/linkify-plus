@@ -275,7 +275,7 @@
 
 		<!-- Same idea as on the tiles: edit affordances on hover, no mode. -->
 		<div
-			class="flex items-center gap-0.5 opacity-0 transition group-focus-within/cat:opacity-100 group-hover/cat:opacity-100"
+			class="flex items-center gap-0.5 opacity-0 transition group-focus-within/cat:opacity-100 group-hover/cat:opacity-100 touch:opacity-100"
 		>
 			{#if group.category}
 				<button
@@ -333,37 +333,39 @@
 		ondrop={handleDrop}
 	>
 		{#each group.links as link (link.id)}
-			<div class="group/tile relative h-full">
+			<div class="group/tile relative flex h-full flex-col gap-1">
 				<LinkTile
 					{link}
 					{colors}
 					{plates}
 					{variant}
+					controls={ui.reorderMode && manual}
 					onedit={(entry) => ui.openLinkDialog(entry)}
 					ondragstart={handleDragStart}
 					ondragover={(_, entry) => handleDragOverTile(entry)}
 					ondragend={handleDragEnd}
 				/>
 				{#if ui.reorderMode && manual}
+					<!-- Always visible while arranging: hover does not exist on touch
+					     screens, where these buttons are the only way to reorder. -->
 					<div
-						class="absolute flex gap-1 opacity-0 transition group-focus-within/tile:opacity-100 group-hover/tile:opacity-100
-							{variant === 'row'
-							? 'top-1/2 right-8 -translate-y-1/2'
-							: 'inset-x-0 -bottom-3 justify-center'}"
+						class="flex gap-1 {variant === 'tile'
+							? 'justify-center'
+							: 'absolute top-1/2 right-1.5 -translate-y-1/2'}"
 					>
 						<button
 							type="button"
 							onclick={() => nudge(link, -1)}
 							aria-label={t.dashboard.linkEarlier(link.name)}
-							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
-							>←</button
+							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs touch:size-8 text-white shadow-sm hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
+							>{variant === 'row' ? '↑' : '←'}</button
 						>
 						<button
 							type="button"
 							onclick={() => nudge(link, 1)}
 							aria-label={t.dashboard.linkLater(link.name)}
-							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
-							>→</button
+							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs touch:size-8 text-white shadow-sm hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white"
+							>{variant === 'row' ? '↓' : '→'}</button
 						>
 					</div>
 				{/if}
@@ -372,7 +374,7 @@
 
 		{#if !group.links.length}
 			<p class="col-span-full self-center px-1.5 py-2 text-sm text-slate-400">
-				{t.dashboard.emptyGroup}
+				{ui.reorderMode ? t.dashboard.dropHere : t.dashboard.emptyGroup}
 			</p>
 		{/if}
 	</div>

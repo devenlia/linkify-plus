@@ -37,6 +37,7 @@ export const de: Messages = {
 		categoryDown: 'Kategorie nach unten',
 		linkEarlier: (name) => `${name} nach vorne`,
 		linkLater: (name) => `${name} nach hinten`,
+		dropHere: 'Links hierher ziehen.',
 		emptyGroup: 'Noch nichts hier — über + oben einen Link anlegen.',
 		noLinks: 'Noch keine Links.',
 		firstLink: 'Ersten Link anlegen',

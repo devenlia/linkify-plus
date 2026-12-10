@@ -39,6 +39,7 @@ export const en = {
 		categoryDown: 'Move category down',
 		linkEarlier: (name: string) => `Move ${name} earlier`,
 		linkLater: (name: string) => `Move ${name} later`,
+		dropHere: 'Drag links here.',
 		emptyGroup: 'Nothing here yet. Add a link with + at the top.',
 		noLinks: 'No links yet.',
 		firstLink: 'Add your first link',
