@@ -1,7 +1,7 @@
 {
 	"name": "linkify-plus",
 	"private": true,
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "A small self-hosted start page for the tools and sites you use every day.",
 	"keywords": [
 		"dashboard",
