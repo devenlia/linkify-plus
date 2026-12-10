@@ -5,7 +5,6 @@ import { categoryExists, createCategory, listCategories } from '#lib/server/db/c
 import { createLink, getLink, listLinks } from '#lib/server/db/links.ts';
 import { setLocale } from '#lib/i18n/index.ts';
 import type { LinkView } from '#lib/types.ts';
-import { getUiSettings } from '#lib/server/db/settings.ts';
 import { createTag, getTag, listTags } from '#lib/server/db/tags.ts';
 import {
 	html,
@@ -22,10 +21,21 @@ import {
 type ActionName = keyof typeof actions;
 
 /** Calls a form action the way SvelteKit would for a POST to `?/<name>`. */
-async function act(name: ActionName, fields: Record<string, string>) {
-	const request = postRequest(`http://links.lan/?/${name}`, fields);
+async function act(name: ActionName, fields: Record<string, string>, cookies = cookieJar()) {
+	const url = `http://links.lan/?/${name}`;
+	const request = postRequest(url, fields);
 	const action = actions[name] as (event: RequestEvent) => unknown;
-	return action({ request } as RequestEvent);
+	return action({ request, cookies, url: new URL(url) } as unknown as RequestEvent);
+}
+
+/** Just enough of SvelteKit's cookies for the settings, which live in one. */
+function cookieJar() {
+	const jar = new Map<string, string>();
+	return {
+		jar,
+		get: (name: string) => jar.get(name),
+		set: (name: string, value: string) => void jar.set(name, value)
+	};
 }
 
 async function fails(name: ActionName, fields: Record<string, string>): Promise<Failure> {
@@ -56,18 +66,24 @@ describe('load', () => {
 		createLink(linkInput({ iconOverride: 'lucide:database' }));
 		createTag('ops', '#ef4444');
 
-		const data = (await load({} as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
+		const data = (await load({ cookies: cookieJar() } as never)) as Exclude<
+			Awaited<ReturnType<typeof load>>,
+			void
+		>;
 		expect(data.categories[0].iconSvg?.id).toBe('lucide:server');
 		expect(data.links[0].iconSvg?.id).toBe('lucide:database');
 		expect(data.tags).toHaveLength(1);
-		expect(data.settings).toEqual(getUiSettings());
+		expect(data.settings).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
 	});
 
 	it('resolves the theme variants of a library logo', async () => {
 		createLink(linkInput({ iconOverride: 'logo:github' }));
 		createLink(linkInput({ name: 'Jellyfin', iconOverride: 'logo:jellyfin' }));
 
-		const data = (await load({} as never)) as Exclude<Awaited<ReturnType<typeof load>>, void>;
+		const data = (await load({ cookies: cookieJar() } as never)) as Exclude<
+			Awaited<ReturnType<typeof load>>,
+			void
+		>;
 		const byName = (name: string) => (data.links as LinkView[]).find((link) => link.name === name);
 		expect(byName('Grafana')?.themedLogo).toEqual({ light: 'github', dark: 'github-light' });
 		expect(byName('Jellyfin')?.themedLogo).toBeNull();
@@ -272,12 +288,21 @@ describe('categories', () => {
 });
 
 describe('settings', () => {
-	it('are saved, and invalid values fall back to the defaults', async () => {
-		await act('saveSettings', { layout: 'columns', frequentRows: '0', iconPlates: 'off' });
-		expect(getUiSettings()).toEqual({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
+	const settingsOf = async (cookies: ReturnType<typeof cookieJar>) =>
+		((await load({ cookies } as never)) as { settings: unknown }).settings;
 
-		await act('saveSettings', { layout: 'huge', frequentRows: '9', iconPlates: 'maybe' });
-		expect(getUiSettings()).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
+	it('belong to the browser, not the instance', async () => {
+		const mine = cookieJar();
+		await act('saveSettings', { layout: 'columns', frequentRows: '0', iconPlates: 'off' }, mine);
+		expect(await settingsOf(mine)).toEqual({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
+		expect(await settingsOf(cookieJar())).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
+	});
+
+	it('keep the current value when a submitted one is invalid', async () => {
+		const mine = cookieJar();
+		await act('saveSettings', { layout: 'columns', frequentRows: '2', iconPlates: 'off' }, mine);
+		await act('saveSettings', { layout: 'huge', frequentRows: '9', iconPlates: 'maybe' }, mine);
+		expect(await settingsOf(mine)).toEqual({ layout: 'columns', frequentRows: 2, iconPlates: 'off' });
 	});
 });
 

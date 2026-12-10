@@ -8,8 +8,23 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- In edit mode every top-level category has a **+** that creates a subcategory inside it.
+- `LINKIFY_LAYOUT`, `LINKIFY_FREQUENT_ROWS` and `LINKIFY_ICON_PLATES` set the instance's
+  default layout, rows of "Frequently used" and icon background.
+
 ### Changed
 
+- **Layout, "Frequently used" and the icon background are now chosen per browser** and
+  kept in a cookie, instead of applying to the whole instance. The instance default
+  comes from the variables above; values saved in the settings dialog before upgrading
+  are dropped once.
+- The column view is a full-width board: as many columns as fit, filled left to right
+  into the shortest column, and no card changes its column while a link is dragged.
+  Cards, headings, icons and link text are larger, with more room between links.
+- Tiles have more room between them.
+- Every button that only shows an icon names what it does when hovered.
 - On a phone the search box gets a row of its own below the logo and buttons, and the
   header buttons are larger. The `/` shortcut is shown as a key hint instead of in the
   placeholder, and only on devices with a keyboard.
@@ -22,6 +37,12 @@ While the version is `0.x`, a minor release may contain breaking changes.
 - The focus ring of a form field sits on its border instead of floating beside it.
 - While searching, the result that Enter opens is outlined, and the arrow keys choose
   another one. Screen readers announce the selection.
+- One edit mode replaces the add menu, the hover pencils and the separate arrange mode.
+  Outside it the dashboard only opens links. The **Edit** button turns it on: every
+  link shows its pencil and can be dragged (or moved with buttons on touch screens),
+  a click on a link edits it, each category gets edit and move controls and a
+  "+ Link" tile, and "+ Category" and "Manage tags" are one click away. Categories
+  sorted by name or clicks say so. **Done** or Esc leaves the mode.
 
 ### Fixed
 

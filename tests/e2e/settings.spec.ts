@@ -6,6 +6,7 @@ import {
 	saveSettings,
 	section,
 	SELF_URL,
+	setEditMode,
 	tile,
 	unique
 } from './fixtures';
@@ -46,7 +47,7 @@ test('the column layout still shows and edits links', async ({ page }) => {
 	const group = section(page, category);
 	await expect(tile(group, name)).toBeVisible();
 
-	await tile(group, name).hover();
+	await setEditMode(page, true);
 	await group.getByRole('button', { name: `Edit ${name}` }).click();
 	await expect(page.getByRole('dialog', { name: 'Edit link' })).toBeVisible();
 });
@@ -62,7 +63,7 @@ test('a category can become a subcategory and sort its links by name', async ({ 
 	await createLink(page, { name: a, category: child });
 	await expect.poll(() => order(section(page, child))).toEqual([b, a]);
 
-	await section(page, child).getByRole('heading').hover();
+	await setEditMode(page, true);
 	await page.getByRole('button', { name: `Edit category ${child}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit category' });
 	await dialog.getByLabel('Subcategory of').selectOption({ label: parent });
@@ -104,7 +105,7 @@ test('the column view uses the width and holds still while dragging', async ({ p
 	const before = await cardLefts(page);
 	expect(new Set(before.values()).size).toBe(5);
 
-	await page.getByRole('button', { name: 'Arrange' }).click();
+	await setEditMode(page, true);
 	const arranged = await cardLefts(page);
 
 	// Drag the link over the other card: the preview moves it there, and no
@@ -126,5 +127,5 @@ test('the column view uses the width and holds still while dragging', async ({ p
 	await page.mouse.move(header.x + 10, header.y + header.height / 2, { steps: 5 });
 	await page.mouse.up();
 	await expect.poll(() => order(section(page, first))).toEqual([one]);
-	await page.getByRole('button', { name: 'Arrange' }).click();
+	await setEditMode(page, false);
 });

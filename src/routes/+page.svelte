@@ -65,7 +65,7 @@
 			.filter(keep);
 
 		const loose = byCategory.get(null) ?? [];
-		if (loose.length || (ui.reorderMode && !ui.filtering)) {
+		if (loose.length || (ui.editMode && !ui.filtering)) {
 			result.push({ category: null, links: loose, children: [] });
 		}
 		return result;
@@ -73,7 +73,7 @@
 
 	/** A parent that only holds subcategories needs no empty grid of its own. */
 	const showsOwnGrid = (group: Group) =>
-		group.links.length > 0 || !group.children.length || (ui.reorderMode && !ui.filtering);
+		group.links.length > 0 || !group.children.length || (ui.editMode && !ui.filtering);
 
 	/*
 	 * Column view. The board reports its width; which card sits in which
@@ -139,7 +139,7 @@
 	});
 
 	const frequent = $derived(
-		ui.filtering || ui.reorderMode || !settings.frequentRows
+		ui.filtering || ui.editMode || !settings.frequentRows
 			? []
 			: links
 					.filter((link) => link.clickCount > 0)
@@ -205,7 +205,7 @@
 		});
 
 	function handleDragStart(event: DragEvent, link: LinkView) {
-		if (!ui.reorderMode) return;
+		if (!ui.editMode) return;
 		draggingId = link.id;
 		working = [...data.links];
 		if (event.dataTransfer) {
@@ -343,58 +343,83 @@
 			{group.links.length + group.children.reduce((sum, child) => sum + child.links.length, 0)}
 		</span>
 
-		<!-- Same idea as on the tiles: edit affordances on hover, no mode. -->
-		<div
-			class="flex items-center gap-0.5 opacity-0 transition group-focus-within/cat:opacity-100 group-hover/cat:opacity-100"
-		>
-			{#if group.category}
+		{#if ui.editMode && group.category}
+			{@const category = group.category}
+			<div class="flex items-center gap-0.5">
 				<button
 					type="button"
-					onclick={() => ui.openCategoryDialog(group.category)}
+					onclick={() => ui.openCategoryDialog(category)}
 					aria-label={t.dashboard.editCategory(name)}
-					class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+					title={t.dashboard.editCategory(name)}
+					class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 				>
 					<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
 						<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
 					</svg>
 				</button>
-			{/if}
-			<button
-				type="button"
-				onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
-				aria-label={t.dashboard.addLinkTo(name)}
-				class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-			>
-				<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
-					<path d="M12 5v14M5 12h14" />
-				</svg>
-			</button>
-		</div>
-
-		{#if ui.reorderMode && group.category}
-			<button
-				type="button"
-				onclick={() => moveCategory(group.category!, -1)}
-				aria-label={t.dashboard.categoryUp}
-				class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↑</button
-			>
-			<button
-				type="button"
-				onclick={() => moveCategory(group.category!, 1)}
-				aria-label={t.dashboard.categoryDown}
-				class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↓</button
-			>
+				{#if category.parentId === null && !ui.filtering}
+					<!-- Subcategories go one level deep, so only top-level categories offer this. -->
+					<button
+						type="button"
+						onclick={() => ui.openCategoryDialog(null, category.id)}
+						aria-label={t.dashboard.addSubcategoryTo(name)}
+						title={t.dashboard.addSubcategoryTo(name)}
+						class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+					>
+						<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M12 5v14M5 12h14" />
+						</svg>
+					</button>
+				{/if}
+				<button
+					type="button"
+					onclick={() => moveCategory(category, -1)}
+					aria-label={t.dashboard.categoryUp}
+					title={t.dashboard.categoryUp}
+					class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+					>↑</button
+				>
+				<button
+					type="button"
+					onclick={() => moveCategory(category, 1)}
+					aria-label={t.dashboard.categoryDown}
+					title={t.dashboard.categoryDown}
+					class="grid size-7 place-items-center rounded-md text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+					>↓</button
+				>
+				{#if category.sortMode !== 'manual'}
+					<!-- Says why links here cannot be dragged into place. -->
+					<span
+						class="ml-1 rounded-full bg-slate-200 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+					>
+						{t.dashboard.sortedBy(t.sortModes[category.sortMode])}
+					</span>
+				{/if}
+			</div>
 		{/if}
 	</div>
+{/snippet}
+
+<!-- Arrows follow the list's direction: rows stack, and compact tiles stack on a phone. -->
+{#snippet arrow(direction: -1 | 1)}
+	{#if variant === 'row'}
+		{direction < 0 ? '↑' : '↓'}
+	{:else if variant === 'compact'}
+		<span class="max-sm:hidden">{direction < 0 ? '←' : '→'}</span><span class="sm:hidden"
+			>{direction < 0 ? '↑' : '↓'}</span
+		>
+	{:else}
+		{direction < 0 ? '←' : '→'}
+	{/if}
 {/snippet}
 
 {#snippet grid(group: Group)}
 	{@const manual = !group.category || group.category.sortMode === 'manual'}
 	<div
 		class="{layout === 'columns'
-			? 'flex min-h-8 flex-col'
+			? 'flex min-h-8 flex-col gap-1'
 			: layout === 'compact'
-				? 'tile-grid-compact min-h-14'
+				? `tile-grid-compact min-h-14 ${ui.editMode ? 'max-sm:grid-cols-1' : ''}`
 				: 'tile-grid min-h-24'} rounded-xl p-1 {draggingId !== null
 			? 'ring-1 ring-slate-300 ring-dashed dark:ring-slate-700'
 			: ''}"
@@ -409,39 +434,56 @@
 					{colors}
 					{plates}
 					{variant}
+					nudging={ui.editMode && manual}
 					selected={ui.topHit?.id === link.id}
 					onedit={(entry) => ui.openLinkDialog(entry)}
 					ondragstart={handleDragStart}
 					ondragover={(_, entry) => handleDragOverTile(entry)}
 					ondragend={handleDragEnd}
 				/>
-				{#if ui.reorderMode && manual}
+				{#if ui.editMode && manual}
 					<div
-						class="absolute flex gap-1 opacity-0 transition group-focus-within/tile:opacity-100 group-hover/tile:opacity-100
-							{variant === 'row'
-							? 'top-1/2 right-8 -translate-y-1/2'
-							: 'inset-x-0 -bottom-3 justify-center'}"
+						class="pointer-events-none absolute flex gap-1 opacity-0 transition group-has-[:focus-visible]/tile:pointer-events-auto group-has-[:focus-visible]/tile:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100
+							{variant === 'tile'
+							? 'inset-x-0 -bottom-3 justify-center'
+							: 'top-1/2 right-10 -translate-y-1/2'}"
 					>
 						<button
 							type="button"
 							onclick={() => nudge(link, -1)}
 							aria-label={t.dashboard.linkEarlier(link.name)}
-							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
-							>←</button
+							title={t.dashboard.linkEarlier(link.name)}
+							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900 [@media(hover:none)]:size-7"
+							>{@render arrow(-1)}</button
 						>
 						<button
 							type="button"
 							onclick={() => nudge(link, 1)}
 							aria-label={t.dashboard.linkLater(link.name)}
-							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
-							>→</button
+							title={t.dashboard.linkLater(link.name)}
+							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900 [@media(hover:none)]:size-7"
+							>{@render arrow(1)}</button
 						>
 					</div>
 				{/if}
 			</div>
 		{/each}
 
-		{#if !group.links.length}
+		{#if ui.editMode && !ui.filtering}
+			<button
+				type="button"
+				onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
+				aria-label={t.dashboard.addLinkTo(group.category?.name ?? t.dashboard.uncategorized)}
+				title={t.dashboard.addLinkTo(group.category?.name ?? t.dashboard.uncategorized)}
+				class="hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300 flex items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-slate-300 text-sm font-medium text-slate-600 transition dark:border-slate-700 dark:text-slate-400
+					{variant === 'tile' ? 'min-h-20' : variant === 'compact' ? 'h-11' : 'h-9'}"
+			>
+				<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
+					<path d="M12 5v14M5 12h14" />
+				</svg>
+				{t.dashboard.addLink}
+			</button>
+		{:else if !group.links.length}
 			<p class="col-span-full self-center px-1.5 py-2 text-sm text-slate-600 dark:text-slate-400">
 				{t.dashboard.emptyGroup}
 			</p>
@@ -466,7 +508,7 @@
 		{#each group.children as child (child.category?.id)}
 			<section
 				class={layout === 'columns'
-					? 'mt-2 border-t border-slate-200 pt-2 dark:border-slate-800'
+					? 'mt-3 border-t border-slate-200 pt-3 dark:border-slate-800'
 					: 'mt-3 ml-2 border-l border-slate-300 pl-3 dark:border-slate-700'}
 				aria-labelledby="group-{child.category?.id}"
 			>
@@ -518,7 +560,6 @@
 						{colors}
 						{plates}
 						variant={layout === 'comfortable' ? 'tile' : 'compact'}
-						onedit={(entry) => ui.openLinkDialog(entry)}
 					/>
 				{/each}
 			</div>
@@ -541,18 +582,34 @@
 		{/each}
 	{/if}
 
-	{#if !data.links.length}
+	{#if ui.editMode && !ui.filtering}
+		<button
+			type="button"
+			onclick={() => ui.openCategoryDialog()}
+			class="hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300 mb-8 flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 py-4 text-sm font-medium text-slate-600 transition dark:border-slate-700 dark:text-slate-400"
+		>
+			<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
+				<path d="M12 5v14M5 12h14" />
+			</svg>
+			{t.dashboard.addCategory}
+		</button>
+	{/if}
+
+	{#if !data.links.length && !ui.editMode}
 		<div class="rounded-2xl bg-white p-10 text-center dark:bg-slate-900">
 			<p class="text-slate-600 dark:text-slate-400">{t.dashboard.noLinks}</p>
 			<button
 				type="button"
-				onclick={() => ui.openLinkDialog()}
+				onclick={() => {
+					ui.editMode = true;
+					ui.openLinkDialog();
+				}}
 				class="bg-brand-600 hover:bg-brand-700 mt-4 rounded-lg px-4 py-2 text-sm font-medium text-white"
 			>
 				{t.dashboard.firstLink}
 			</button>
 		</div>
-	{:else if !visible.length}
+	{:else if !visible.length && ui.filtering}
 		<p class="py-10 text-center text-slate-600 dark:text-slate-400">
 			{#if ui.query.trim()}
 				{t.dashboard.noMatches(ui.query.trim())}
@@ -574,6 +631,7 @@
 	bind:open={ui.categoryDialog.open}
 	category={ui.categoryDialog.category}
 	categories={data.categories}
+	defaultParentId={ui.categoryDialog.parentId}
 />
 <TagDialog bind:open={ui.tagDialogOpen} tags={data.tags} />
 <SettingsDialog bind:open={ui.settingsDialogOpen} {settings} />

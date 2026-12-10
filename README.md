@@ -182,6 +182,9 @@ Published to [Docker Hub](https://hub.docker.com/r/devenlia/linkify-plus) for
 | `LINKIFY_SECRET` | generated | Signs the session cookie. Generated once and stored in the database when unset, so logins survive restarts either way. Changing `LINKIFY_PASSWORD` or `LINKIFY_SECRET` logs out every session. |
 | `ADDRESS_HEADER` / `XFF_DEPTH` | – | Behind a reverse proxy, set to `X-Forwarded-For` / `1` so the login throttle sees client addresses rather than the proxy's. |
 | `LINKIFY_LANG` | `en` | Language of the interface: `en` or `de`. Region suffixes such as `de-AT` are accepted; anything else falls back to English with a warning in the log. |
+| `LINKIFY_LAYOUT` | `compact` | Default layout: `comfortable`, `compact` or `columns`. |
+| `LINKIFY_FREQUENT_ROWS` | `1` | Default rows of "Frequently used": `0` (hidden), `1` or `2`. |
+| `LINKIFY_ICON_PLATES` | `auto` | Default for the plate behind icons that would vanish against the background: `auto` or `off`. |
 | `LINKIFY_INSECURE_TLS` | – | Set to `1` to fetch favicons from hosts with self-signed certificates — the common case for internal services. Disables certificate validation for all outbound requests, which in this app means favicon lookups and nothing else. If your services share an internal CA, mount its certificate and set `NODE_EXTRA_CA_CERTS=/path/to/ca.pem` instead, which keeps validation on. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. |
 

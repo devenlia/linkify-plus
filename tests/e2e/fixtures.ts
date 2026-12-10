@@ -25,9 +25,25 @@ const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const tile = (scope: Page | Locator, name: string): Locator =>
 	scope.getByRole('link', { name: new RegExp(`^${escape(name)}( Tags: .*)?$`) });
 
+/** Switches edit mode on or off; a no-op when it already is. */
+export async function setEditMode(page: Page, on: boolean): Promise<void> {
+	const toggle = page.getByRole('banner').getByRole('button', { name: on ? 'Edit' : 'Done', exact: true });
+	if (await toggle.isVisible()) await toggle.click();
+	await expect(
+		page.getByRole('banner').getByRole('button', { name: on ? 'Done' : 'Edit', exact: true })
+	).toBeVisible();
+}
+
+/** Everything is added in edit mode; this leaves the page in it. */
 export async function openAddMenu(page: Page, item: 'Link' | 'Category' | 'Manage tags') {
-	await page.getByRole('button', { name: 'Add', exact: true }).click();
-	await page.getByRole('menuitem', { name: item }).click();
+	await setEditMode(page, true);
+	if (item === 'Link') {
+		await page.getByRole('button', { name: 'Add link to Uncategorized', exact: true }).click();
+	} else if (item === 'Category') {
+		await page.getByRole('main').getByRole('button', { name: 'Category', exact: true }).click();
+	} else {
+		await page.getByRole('banner').getByRole('button', { name: 'Manage tags', exact: true }).click();
+	}
 }
 
 export async function createCategory(page: Page, name: string): Promise<Locator> {
@@ -36,6 +52,7 @@ export async function createCategory(page: Page, name: string): Promise<Locator>
 	await dialog.getByLabel('Name').fill(name);
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(dialog).toBeHidden();
+	await setEditMode(page, false);
 	const created = section(page, name);
 	await expect(created).toBeVisible();
 	return created;
@@ -46,9 +63,8 @@ export async function createLink(
 	{ name, url = DEAD_URL, category }: { name: string; url?: string; category?: string }
 ): Promise<void> {
 	if (category) {
-		const group = section(page, category);
-		await group.getByRole('heading').hover();
-		await group.getByRole('button', { name: `Add link to ${category}` }).click();
+		await setEditMode(page, true);
+		await section(page, category).getByRole('button', { name: `Add link to ${category}` }).click();
 	} else {
 		await openAddMenu(page, 'Link');
 	}
@@ -57,11 +73,13 @@ export async function createLink(
 	await dialog.getByLabel('URL').fill(url);
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(dialog).toBeHidden();
+	await setEditMode(page, false);
 	await expect(tile(page, name).first()).toBeVisible();
 }
 
+/** Opens the edit dialog of a link, which leaves the page in edit mode. */
 export async function editLink(page: Page, scope: Locator, name: string): Promise<Locator> {
-	await tile(scope, name).hover();
+	await setEditMode(page, true);
 	await scope.getByRole('button', { name: `Edit ${name}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit link' });
 	await expect(dialog).toBeVisible();

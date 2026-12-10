@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createCategory, createLink, openAddMenu, section, SELF_URL, tile, unique } from './fixtures';
+import { createCategory, createLink, openAddMenu, section, SELF_URL, setEditMode, tile, unique } from './fixtures';
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/');
@@ -50,7 +50,7 @@ test('filters by tag, and says so when no link has all tags', async ({ page }) =
 	const link = unique('Markiert');
 	await createCategory(page, category);
 	await createLink(page, { name: link, category });
-	await tile(section(page, category), link).hover();
+	await setEditMode(page, true);
 	await page.getByRole('button', { name: `Edit ${link}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit link' });
 	await dialog.getByRole('button', { name: tagA }).click();
@@ -108,12 +108,13 @@ test('Enter opens the first result as shown, not as stored', async ({ page }) =>
 	await createLink(page, { name: `${needle} B`, category });
 	await createLink(page, { name: `${needle} A`, category });
 	const group = section(page, category);
-	await group.getByRole('heading').hover();
+	await setEditMode(page, true);
 	await group.getByRole('button', { name: `Edit category ${category}` }).click();
 	const dialog = page.getByRole('dialog', { name: 'Edit category' });
 	await dialog.getByLabel('Sort links').selectOption('name');
 	await dialog.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(dialog).toBeHidden();
+	await setEditMode(page, false);
 
 	await page.getByLabel('Search links').fill(needle);
 	await expect(tile(group, `${needle} A`)).toHaveAttribute('data-selected', 'true');

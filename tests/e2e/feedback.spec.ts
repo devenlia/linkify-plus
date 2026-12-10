@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createCategory, createLink, openAddMenu, order, section, tile, unique } from './fixtures';
+import { createCategory, createLink, openAddMenu, order, section, setEditMode, unique } from './fixtures';
 
 /** Makes every call of one form action fail as if the server were gone. */
 const cutOff = (page: Page, action: string) =>
@@ -65,11 +65,12 @@ test('a new order that cannot be saved is reported and rolled back', async ({ pa
 	const links = [unique('Eins'), unique('Zwei')];
 	for (const link of links) await createLink(page, { name: link, category: name });
 	const group = section(page, name);
-	await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+	await setEditMode(page, true);
 	await cutOff(page, 'reorderLinks');
 
-	await tile(group, links[1]).hover();
-	await page.getByRole('button', { name: `Move ${links[1]} earlier` }).click();
+	// Keyboard focus shows the move buttons; Enter presses one.
+	await page.getByRole('button', { name: `Move ${links[1]} earlier` }).focus();
+	await page.keyboard.press('Enter');
 
 	await expect(page.getByRole('alert').filter({ hasText: 'could not be reached' })).toBeVisible();
 	await expect.poll(() => order(group)).toEqual(links);

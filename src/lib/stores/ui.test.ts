@@ -57,7 +57,9 @@ describe('ui store', () => {
 		ui.openLinkDialog(null, 7);
 		expect(ui.linkDialog).toEqual({ open: true, link: null, categoryId: 7 });
 		ui.openCategoryDialog();
-		expect(ui.categoryDialog).toEqual({ open: true, category: null });
+		expect(ui.categoryDialog).toEqual({ open: true, category: null, parentId: null });
+		ui.openCategoryDialog(null, 7);
+		expect(ui.categoryDialog).toEqual({ open: true, category: null, parentId: 7 });
 	});
 });
 

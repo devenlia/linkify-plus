@@ -36,6 +36,7 @@
 			type="button"
 			onclick={() => toasts.dismiss(id)}
 			aria-label={t.common.dismiss}
+			title={t.common.dismiss}
 			class="-mr-1 grid size-6 shrink-0 place-items-center rounded-md opacity-70 hover:opacity-100"
 		>
 			<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.5">

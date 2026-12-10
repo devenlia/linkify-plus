@@ -25,8 +25,8 @@ test('LINKIFY_LANG=de translates the whole app, server messages included', async
 	await expect(dialog.getByText('Kompakt', { exact: true })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 
-	await page.getByRole('button', { name: 'Hinzufügen' }).click();
-	await page.getByRole('menuitem', { name: 'Kategorie' }).click();
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Kategorie', exact: true }).click();
 	const category = page.getByRole('dialog', { name: 'Neue Kategorie' });
 	await category.getByLabel('Links sortieren').selectOption({ label: 'Meistgenutzt' });
 	await category.getByRole('button', { name: 'Abbrechen' }).click();

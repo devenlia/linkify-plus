@@ -14,16 +14,10 @@
 
 	const chrome = $derived(page.url.pathname !== '/login');
 	let searchInput = $state<HTMLInputElement | null>(null);
-	let addOpen = $state(false);
 
 	function onKeydown(event: KeyboardEvent) {
 		const target = event.target as HTMLElement | null;
 		const typing = target?.matches('input, textarea, select, [contenteditable]');
-
-		if (event.key === 'Escape' && addOpen) {
-			addOpen = false;
-			return;
-		}
 
 		if (event.key === '/' && !typing) {
 			event.preventDefault();
@@ -33,19 +27,14 @@
 		} else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && target === searchInput && ui.hits.length) {
 			event.preventDefault();
 			ui.moveHit(event.key === 'ArrowDown' ? 1 : -1);
+		} else if (event.key === 'Escape' && ui.editMode && !typing && !document.querySelector('dialog[open]')) {
+			ui.editMode = false;
 		} else if (event.key === 'Enter' && target === searchInput && ui.topHit) {
 			// Turns the search box into a launcher: type, hit Enter, done.
 			event.preventDefault();
 			countClick(ui.topHit.id);
 			window.open(ui.topHit.url, '_blank', 'noopener,noreferrer');
 		}
-	}
-
-	function add(what: 'link' | 'category' | 'tag') {
-		addOpen = false;
-		if (what === 'link') ui.openLinkDialog();
-		else if (what === 'category') ui.openCategoryDialog();
-		else ui.openTagDialog();
 	}
 </script>
 
@@ -93,87 +82,28 @@
 					>
 				</div>
 
-				<div class="relative">
-					<button
-						type="button"
-						onclick={() => (addOpen = !addOpen)}
-						aria-label={t.header.add}
-						aria-haspopup="menu"
-						aria-expanded={addOpen}
-						class="bg-brand-600 hover:bg-brand-700 grid size-10 place-items-center sm:size-9 rounded-lg text-white"
-					>
-						<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
-							<path d="M12 5v14M5 12h14" />
-						</svg>
-					</button>
-
-					{#if addOpen}
-						<!-- Full-screen catcher, so any click outside closes the menu. -->
-						<button
-							type="button"
-							aria-label={t.header.closeMenu}
-							tabindex="-1"
-							onclick={() => (addOpen = false)}
-							class="fixed inset-0 z-20 cursor-default"
-						></button>
-
-						<div
-							role="menu"
-							class="absolute top-full right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-xl bg-white py-1 shadow-xl ring-1 ring-slate-900/10 dark:bg-slate-900 dark:ring-white/10"
-						>
-							<button
-								type="button"
-								role="menuitem"
-								onclick={() => add('link')}
-								class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-							>
-								<svg viewBox="0 0 24 24" class="size-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2">
-									<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
-									<path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
-								</svg>
-								{t.header.addLink}
-							</button>
-							<button
-								type="button"
-								role="menuitem"
-								onclick={() => add('category')}
-								class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-							>
-								<svg viewBox="0 0 24 24" class="size-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2">
-									<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-								</svg>
-								{t.header.addCategory}
-							</button>
-							<button
-								type="button"
-								role="menuitem"
-								onclick={() => add('tag')}
-								class="flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
-							>
-								<svg viewBox="0 0 24 24" class="size-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2">
-									<path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z" />
-									<circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none" />
-								</svg>
-								{t.header.manageTags}
-							</button>
-						</div>
-					{/if}
-				</div>
-
+				<!-- The one way into changing anything; outside it the page only launches links. -->
 				<button
 					type="button"
-					onclick={() => (ui.reorderMode = !ui.reorderMode)}
-					aria-pressed={ui.reorderMode}
-					aria-label={t.header.reorder}
-					title={t.header.reorderTitle}
-					class="grid size-10 place-items-center sm:size-9 rounded-lg
-						{ui.reorderMode
-						? 'bg-brand-600 text-white'
+					onclick={() => (ui.editMode = !ui.editMode)}
+					aria-pressed={ui.editMode}
+					title={t.header.editTitle}
+					class="inline-flex h-10 items-center sm:h-9 gap-1.5 rounded-lg px-3 text-sm font-medium
+						{ui.editMode
+						? 'bg-brand-600 hover:bg-brand-700 text-white'
 						: 'hover:bg-slate-200 dark:hover:bg-slate-800'}"
 				>
-					<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
-						<path d="M8 6 5 3 2 6M5 3v18M16 18l3 3 3-3M19 21V3" />
-					</svg>
+					{#if ui.editMode}
+						<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.5">
+							<path d="m5 12 5 5L20 7" />
+						</svg>
+						{t.header.done}
+					{:else}
+						<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+						</svg>
+						{t.header.edit}
+					{/if}
 				</button>
 
 				<button
@@ -195,6 +125,7 @@
 					type="button"
 					onclick={() => ui.toggleTheme()}
 					aria-label={t.header.toggleTheme}
+					title={t.header.toggleTheme}
 					class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					{#if ui.dark}
@@ -215,6 +146,7 @@
 						<button
 							type="submit"
 							aria-label={t.header.logout}
+							title={t.header.logout}
 							class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 						>
 							<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
@@ -224,6 +156,23 @@
 					</form>
 				{/if}
 			</div>
+			{#if ui.editMode}
+				<div
+					class="border-brand-500/30 bg-brand-50 text-brand-900 dark:bg-brand-900/40 dark:text-brand-100 border-t"
+				>
+					<div class="mx-auto flex flex-wrap {data.wide ? 'max-w-[112rem]' : 'max-w-6xl'} items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+						<span class="font-semibold">{t.header.editing}</span>
+						<span class="text-brand-800 dark:text-brand-200 max-sm:hidden">{t.header.editHint}</span>
+						<button
+							type="button"
+							onclick={() => ui.openTagDialog()}
+							class="border-brand-600/40 hover:bg-brand-100 dark:hover:bg-brand-900 ml-auto rounded-md border px-2.5 py-1 text-xs font-medium"
+						>
+							{t.header.manageTags}
+						</button>
+					</div>
+				</div>
+			{/if}
 		</header>
 	{/if}
 

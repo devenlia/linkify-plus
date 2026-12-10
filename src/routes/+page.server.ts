@@ -31,7 +31,7 @@ import {
 	updateTag
 } from '#lib/server/db/tags.ts';
 import { COLUMNS_COOKIE } from '#lib/columns.ts';
-import { getUiSettings, saveUiSettings } from '#lib/server/db/settings.ts';
+import { readUiSettings, writeUiSettings } from '#lib/server/ui-settings.ts';
 import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
 import { getIcon } from '#lib/server/icons.ts';
 import { logoName, themedLogo } from '#lib/server/logos.ts';
@@ -60,7 +60,7 @@ export const load: PageServerLoad = ({ cookies }) => ({
 		themedLogo: themedLogo(logoName(link.iconOverride))
 	})),
 	tags: listTags(),
-	settings: getUiSettings(),
+	settings: readUiSettings(cookies),
 	// How many cards fit side by side on this device, remembered by the column
 	// view so the server renders the same board the browser will settle on.
 	columnsHint: columnsHint(cookies?.get(COLUMNS_COOKIE))
@@ -297,14 +297,20 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
-	saveSettings: async ({ request }) => {
+	// Per browser, not per instance: the instance defaults come from the environment.
+	saveSettings: async ({ request, cookies, url }) => {
 		const data = await request.formData();
-		saveUiSettings(
-			parseUiSettings({
-				layout: text(data, 'layout'),
-				frequentRows: text(data, 'frequentRows'),
-				iconPlates: text(data, 'iconPlates')
-			})
+		writeUiSettings(
+			cookies,
+			url,
+			parseUiSettings(
+				{
+					layout: text(data, 'layout'),
+					frequentRows: text(data, 'frequentRows'),
+					iconPlates: text(data, 'iconPlates')
+				},
+				readUiSettings(cookies)
+			)
 		);
 		return { success: true };
 	}
