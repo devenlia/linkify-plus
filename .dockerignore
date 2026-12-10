@@ -16,3 +16,6 @@ tests
 .idea
 .vscode
 CLAUDE.md
+docs
+*.md
+!README.md

@@ -1,17 +1,36 @@
-# Linkify+
+<h1 align="center">Linkify+</h1>
 
-[![Docker](https://github.com/Devenlia/linkify-plus/actions/workflows/docker.yml/badge.svg)](https://github.com/Devenlia/linkify-plus/actions/workflows/docker.yml)
-[![Docker Pulls](https://img.shields.io/docker/pulls/devenlia/linkify-plus)](https://hub.docker.com/r/devenlia/linkify-plus)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  A small self-hosted start page for the tools and sites you use every day.
+</p>
 
-A small self-hosted start page for the tools and sites you use every day.
+<p align="center">
+  <a href="https://github.com/devenlia/linkify-plus/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/devenlia/linkify-plus/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/devenlia/linkify-plus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/devenlia/linkify-plus?sort=semver"></a>
+  <a href="https://hub.docker.com/r/devenlia/linkify-plus"><img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/devenlia/linkify-plus"></a>
+  <a href="https://hub.docker.com/r/devenlia/linkify-plus"><img alt="Image size" src="https://img.shields.io/docker/image-size/devenlia/linkify-plus/latest"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+    <img alt="The Linkify+ dashboard: link tiles with service logos, grouped into categories, with tag filters and a search field" src="docs/screenshots/dashboard-light.png" width="860">
+  </picture>
+</p>
+
 Links live as tiles grouped into categories, favicons are fetched and cached
-automatically, and search is a keystroke away.
+automatically, and search is a keystroke away. Linkify+ is built for the
+homelab: it runs as a **single container** with a **single SQLite file**, needs
+no external database and no internet access at runtime, and works on
+`amd64` and `arm64` alike.
 
-Runs as a **single container** with a **single SQLite file** — no external
-database, no native modules, no build toolchain in the image.
-
-Released by **Jannis Machowetz - Devenlia IT & Software** under the MIT license.
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Backups](#backups)
+- [Troubleshooting favicons](#favicons-dont-load)
+- [Contributing](#contributing)
 
 ## Features
 
@@ -23,8 +42,11 @@ Released by **Jannis Machowetz - Devenlia IT & Software** under the MIT license.
 - Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
 - "Frequently used" section driven by a click counter
 - One password for the whole app, dark mode, works without JavaScript
+- Multi-arch Docker image (`linux/amd64`, `linux/arm64`) with a built-in health check
 
-## Running it
+The interface is in German. Translations are welcome, see [Contributing](#contributing).
+
+## Quick start
 
 ```sh
 docker run -d \
@@ -36,13 +58,28 @@ docker run -d \
   devenlia/linkify-plus:latest
 ```
 
-Or use the included `docker-compose.yml`:
+Or use the included [`docker-compose.yml`](docker-compose.yml):
 
 ```sh
+curl -O https://raw.githubusercontent.com/devenlia/linkify-plus/main/docker-compose.yml
 echo "LINKIFY_PASSWORD=your-password" > .env
 echo "ORIGIN=http://your-host:3000" >> .env
 docker compose up -d
 ```
+
+Then open `http://your-host:3000` and log in with the password. `ORIGIN` must
+be the exact URL you type into the browser; behind a reverse proxy that is the
+proxy's URL, see [Configuration](#configuration).
+
+### Updating
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+Database migrations run automatically on startup. Check the
+[changelog](CHANGELOG.md) before jumping minor versions while Linkify+ is
+still at `0.x`, and take a [backup](#backups) first.
 
 ### Image tags
 
@@ -55,7 +92,7 @@ Published to [Docker Hub](https://hub.docker.com/r/devenlia/linkify-plus) for
 | `1.2.3`, `1.2` | A specific release, from its `v1.2.3` tag. |
 | `sha-abc1234` | One specific commit, for pinning or rollback. |
 
-### Configuration
+## Configuration
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -67,7 +104,7 @@ Published to [Docker Hub](https://hub.docker.com/r/devenlia/linkify-plus) for
 | `LINKIFY_INSECURE_TLS` | – | Set to `1` to fetch favicons from hosts with self-signed certificates — the common case for internal services. Disables certificate validation for all outbound requests, which in this app means favicon lookups and nothing else. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. |
 
-### Backups
+## Backups
 
 Everything — links, categories, tags and the cached favicon images — lives in
 the single file under `/data`. Copying it is a complete backup. Stop the
@@ -77,72 +114,6 @@ behind in `linkify.db-wal`:
 ```sh
 docker exec linkify-plus node -e "new (require('node:sqlite').DatabaseSync)('/data/linkify.db').exec('PRAGMA wal_checkpoint(TRUNCATE)')"
 ```
-
-## Development
-
-Requires **Node 24 or newer** (`node:sqlite` is built into the runtime) and pnpm.
-
-```sh
-pnpm install
-LINKIFY_PASSWORD=dev pnpm dev
-```
-
-The database is created at `./data/linkify.db` on first start and migrated
-automatically. Schema changes go into `src/lib/server/db/migrations/` as
-numbered `.sql` files; the runner applies anything newer than `PRAGMA
-user_version` inside a transaction.
-
-```sh
-pnpm check      # svelte-check + TypeScript
-pnpm test       # unit and integration tests (Vitest)
-pnpm test:e2e   # builds, then runs the browser tests (Playwright)
-pnpm build      # production build into build/
-pnpm start      # run the production build
-```
-
-### Tests
-
-- **Vitest** (`src/**/*.test.ts`, next to the code) covers the server: database
-  layer, migrations, auth, favicon parsing and caching, the form actions and the
-  API routes. Every test file gets its own in-memory database, and `fetch` is
-  mocked, so the suite needs no network and runs in a couple of seconds.
-- **Playwright** (`tests/e2e/`) drives the production build in Chromium against
-  a throwaway database under `.e2e/`. Links in these tests point at the app
-  itself, so favicon lookups work offline as well. The first run on a new
-  machine needs the browser: `pnpm exec playwright install chromium`.
-
-CI runs `pnpm check`, `pnpm test`, `pnpm build` and the Playwright suite.
-
-## Releasing
-
-Pushes to `main` and pull requests run the type check, both test suites and the
-build. Nothing is
-published from `main` itself — an image reaches Docker Hub only when a **GitHub
-release is published**:
-
-```sh
-git tag v1.2.3
-git push origin v1.2.3
-gh release create v1.2.3 --generate-notes
-```
-
-The workflow then re-runs the checks against the tagged commit and pushes
-`1.2.3`, `1.2` and `sha-<commit>`, plus `latest` unless the release is marked as
-a pre-release. Running the Docker workflow manually from the Actions tab
-publishes only a `sha-` tag, which is the safe way to test the pipeline without
-cutting a release.
-
-The workflows live in `.github/workflows/`. Publishing needs two repository
-secrets:
-
-| Secret | Value |
-| --- | --- |
-| `DOCKERHUB_USERNAME` | Docker Hub account with push access to the image. |
-| `DOCKERHUB_TOKEN` | A Docker Hub **access token**, not the account password. |
-
-Forks publishing to their own namespace can set a repository **variable**
-`DOCKERHUB_IMAGE` (e.g. `yourname/linkify-plus`) instead of editing the
-workflow.
 
 ## Favicons don't load
 
@@ -162,7 +133,7 @@ every save. Two things override that: the **"Icon neu laden"** button in the lin
 dialog, and enabling `LINKIFY_INSECURE_TLS` — a certificate failure recorded
 before the switch was flipped is retried on the next attempt.
 
-## Notes
+## Design notes
 
 Linkify+ deliberately fetches favicons from private network addresses — that is
 the point of a homelab dashboard. Only someone who already knows the password
@@ -175,13 +146,31 @@ for: they need no network at all. `pnpm logos:sync` re-vendors the logo set
 from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons); its
 output under `static/logos/` is committed, so builds stay offline.
 
-The interface is in German; code, comments and commit messages are in English.
-
 ## Contributing
 
-Issues and pull requests are welcome. Please run `pnpm check` and `pnpm test`
-(and `pnpm test:e2e` for UI changes) before opening a PR — CI runs the same. For anything larger than a bug fix, open an
-issue first so the direction can be agreed on.
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
+explains how to set up a development environment, run the tests and get a
+change merged. For anything larger than a bug fix, please open an issue first
+so the direction can be agreed on before you spend time on it.
+
+Please report security issues privately, as described in [SECURITY.md](SECURITY.md),
+not in a public issue. Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+Changes between releases are listed in the [changelog](CHANGELOG.md).
+
+## Acknowledgements
+
+Linkify+ ships artwork from these projects, under their own licenses:
+
+| Project | Used for | License |
+| --- | --- | --- |
+| [Lucide](https://lucide.dev) | Category and link symbols | [ISC](https://github.com/lucide-icons/lucide/blob/main/LICENSE) |
+| [Simple Icons](https://simpleicons.org) | Brand icons for categories | [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md) |
+| [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) | Service logos under `static/logos/` | [Apache 2.0](https://github.com/homarr-labs/dashboard-icons/blob/main/LICENSE) |
+
+Product names and logos are trademarks of their respective owners. Their use
+here does not imply endorsement.
 
 ## License
 

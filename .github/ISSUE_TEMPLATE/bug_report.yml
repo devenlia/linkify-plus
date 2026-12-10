@@ -1,0 +1,62 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please search the [existing issues](https://github.com/devenlia/linkify-plus/issues) first.
+        **Security problems go through [private reporting](https://github.com/devenlia/linkify-plus/security/advisories/new), not here.**
+
+        A favicon that does not load is usually explained right in the link dialog. The
+        [troubleshooting table](https://github.com/devenlia/linkify-plus#favicons-dont-load) covers the common causes.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the link dialog
+        2. Enter https://…
+        3. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The image tag or release you run, e.g. `0.2.0` or `sha-abc1234`. `latest` alone does not say much.
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Linkify+?
+      options:
+        - Docker / docker compose
+        - From source (pnpm build && pnpm start)
+        - Development server (pnpm dev)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Host OS and architecture, browser, reverse proxy (if any), and the environment variables you set. **Leave out passwords and secrets.**
+      placeholder: |
+        Host: Debian 13, arm64 (Raspberry Pi 5)
+        Browser: Firefox 146
+        Reverse proxy: Caddy, ORIGIN=https://links.home.lan
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker logs linkify-plus` around the time of the problem.
+      render: text

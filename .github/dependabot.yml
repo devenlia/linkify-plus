@@ -1,0 +1,46 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    commit-message:
+      prefix: Update
+    groups:
+      # Everything here is a dev dependency (the build has no runtime
+      # dependencies), so minor and patch bumps can land together.
+      dev-dependencies:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned to the version whose Chromium is preinstalled in the dev
+      # container; bump it by hand together with that image.
+      - dependency-name: '@playwright/test'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    commit-message:
+      prefix: Update
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    labels: [dependencies]
+    commit-message:
+      prefix: Update
+    ignore:
+      # node:sqlite needs Node 24 at least; stay on the LTS line until the
+      # move to the next major is a deliberate decision.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
