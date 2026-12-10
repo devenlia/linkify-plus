@@ -30,7 +30,7 @@ import {
 	tagNameTaken,
 	updateTag
 } from '#lib/server/db/tags.ts';
-import { getUiSettings, saveUiSettings } from '#lib/server/db/settings.ts';
+import { readUiSettings, writeUiSettings } from '#lib/server/ui-settings.ts';
 import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
 import { getIcon } from '#lib/server/icons.ts';
 import { logoName, themedLogo } from '#lib/server/logos.ts';
@@ -44,7 +44,7 @@ import {
 import { t } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({
+export const load: PageServerLoad = ({ cookies }) => ({
 	// The icon sets never leave the server, so each category carries the markup
 	// for its own icon.
 	categories: listCategories().map((category) => ({
@@ -59,7 +59,7 @@ export const load: PageServerLoad = () => ({
 		themedLogo: themedLogo(logoName(link.iconOverride))
 	})),
 	tags: listTags(),
-	settings: getUiSettings()
+	settings: readUiSettings(cookies)
 });
 
 const text = (data: FormData, key: string): string => String(data.get(key) ?? '').trim();
@@ -288,14 +288,20 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
-	saveSettings: async ({ request }) => {
+	// Per browser, not per instance: the instance defaults come from the environment.
+	saveSettings: async ({ request, cookies, url }) => {
 		const data = await request.formData();
-		saveUiSettings(
-			parseUiSettings({
-				layout: text(data, 'layout'),
-				frequentRows: text(data, 'frequentRows'),
-				iconPlates: text(data, 'iconPlates')
-			})
+		writeUiSettings(
+			cookies,
+			url,
+			parseUiSettings(
+				{
+					layout: text(data, 'layout'),
+					frequentRows: text(data, 'frequentRows'),
+					iconPlates: text(data, 'iconPlates')
+				},
+				readUiSettings(cookies)
+			)
 		);
 		return { success: true };
 	}

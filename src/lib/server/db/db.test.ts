@@ -22,7 +22,7 @@ import {
 	updateLink,
 	type LinkInput
 } from './links';
-import { getSetting, getUiSettings, saveUiSettings, setSetting } from './settings';
+import { getSetting, setSetting } from './settings';
 import {
 	createTag,
 	deleteTag,
@@ -49,7 +49,7 @@ beforeEach(resetDb);
 describe('migrations', () => {
 	it('bring a fresh database to the latest version', () => {
 		const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };
-		expect(user_version).toBe(4);
+		expect(user_version).toBe(5);
 	});
 
 	it('leave foreign keys switched on', () => {
@@ -305,19 +305,5 @@ describe('settings', () => {
 		setSetting('k', 'one');
 		setSetting('k', 'two');
 		expect(getSetting('k')).toBe('two');
-	});
-});
-
-describe('ui settings', () => {
-	it('default when nothing is stored', () => {
-		expect(getUiSettings()).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
-	});
-
-	it('round-trip and ignore garbage in the table', () => {
-		saveUiSettings({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
-		expect(getUiSettings()).toEqual({ layout: 'columns', frequentRows: 0, iconPlates: 'off' });
-		setSetting('ui.layout', 'wild');
-		setSetting('ui.frequentRows', '7');
-		expect(getUiSettings()).toMatchObject({ layout: 'compact', frequentRows: 1 });
 	});
 });

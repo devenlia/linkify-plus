@@ -64,7 +64,10 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
 export const LAYOUTS: Layout[] = ['comfortable', 'compact', 'columns'];
 
 /** Fills gaps and drops anything invalid, so a bad stored value never breaks the page. */
-export function parseUiSettings(raw: Partial<Record<keyof UiSettings, unknown>>): UiSettings {
+export function parseUiSettings(
+	raw: Partial<Record<keyof UiSettings, unknown>>,
+	defaults: UiSettings = DEFAULT_UI_SETTINGS
+): UiSettings {
 	const layout = raw.layout;
 	const rows = Number(raw.frequentRows);
 	const plates = raw.iconPlates;
@@ -72,12 +75,12 @@ export function parseUiSettings(raw: Partial<Record<keyof UiSettings, unknown>>)
 		layout:
 			layout === 'comfortable' || layout === 'compact' || layout === 'columns'
 				? layout
-				: DEFAULT_UI_SETTINGS.layout,
+				: defaults.layout,
 		frequentRows:
 			raw.frequentRows !== undefined && raw.frequentRows !== '' && (rows === 0 || rows === 1 || rows === 2)
 				? (rows as UiSettings['frequentRows'])
-				: DEFAULT_UI_SETTINGS.frequentRows,
-		iconPlates: plates === 'auto' || plates === 'off' ? plates : DEFAULT_UI_SETTINGS.iconPlates
+				: defaults.frequentRows,
+		iconPlates: plates === 'auto' || plates === 'off' ? plates : defaults.iconPlates
 	};
 }
 
