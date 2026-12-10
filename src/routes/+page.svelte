@@ -327,14 +327,14 @@
 		{:else}
 			<h3
 				id="group-{id}"
-				class="text-xs font-semibold text-slate-500 {layout === 'columns'
+				class="text-xs font-semibold text-slate-600 dark:text-slate-400 {layout === 'columns'
 					? 'px-1.5 tracking-wide uppercase'
 					: ''}"
 			>
 				{name}
 			</h3>
 		{/if}
-		<span class="text-xs text-slate-400" aria-hidden="true">
+		<span class="text-xs text-slate-600 dark:text-slate-400" aria-hidden="true">
 			{group.links.length + group.children.reduce((sum, child) => sum + child.links.length, 0)}
 		</span>
 
@@ -347,7 +347,7 @@
 					type="button"
 					onclick={() => ui.openCategoryDialog(group.category)}
 					aria-label={t.dashboard.editCategory(name)}
-					class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+					class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 				>
 					<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
 						<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
@@ -358,7 +358,7 @@
 				type="button"
 				onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
 				aria-label={t.dashboard.addLinkTo(name)}
-				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+				class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 			>
 				<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
 					<path d="M12 5v14M5 12h14" />
@@ -371,13 +371,13 @@
 				type="button"
 				onclick={() => moveCategory(group.category!, -1)}
 				aria-label={t.dashboard.categoryUp}
-				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↑</button
+				class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↑</button
 			>
 			<button
 				type="button"
 				onclick={() => moveCategory(group.category!, 1)}
 				aria-label={t.dashboard.categoryDown}
-				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↓</button
+				class="grid size-6 place-items-center rounded-md text-slate-600 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↓</button
 			>
 		{/if}
 	</div>
@@ -436,7 +436,7 @@
 		{/each}
 
 		{#if !group.links.length}
-			<p class="col-span-full self-center px-1.5 py-2 text-sm text-slate-400">
+			<p class="col-span-full self-center px-1.5 py-2 text-sm text-slate-600 dark:text-slate-400">
 				{t.dashboard.emptyGroup}
 			</p>
 		{/if}
@@ -489,7 +489,7 @@
 				<button
 					type="button"
 					onclick={() => ui.reset()}
-					class="ml-1 text-xs text-slate-500 underline underline-offset-2"
+					class="ml-1 text-xs text-slate-600 dark:text-slate-400 underline underline-offset-2"
 				>
 					{t.dashboard.resetFilter}
 				</button>
@@ -501,7 +501,7 @@
 		<section class="mb-6" aria-labelledby="group-frequent">
 			<h2
 				id="group-frequent"
-				class="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase"
+				class="mb-2 text-xs font-semibold tracking-wider text-slate-600 dark:text-slate-400 uppercase"
 			>
 				{t.dashboard.frequent}
 			</h2>
@@ -537,7 +537,7 @@
 
 	{#if !data.links.length}
 		<div class="rounded-2xl bg-white p-10 text-center dark:bg-slate-900">
-			<p class="text-slate-500">{t.dashboard.noLinks}</p>
+			<p class="text-slate-600 dark:text-slate-400">{t.dashboard.noLinks}</p>
 			<button
 				type="button"
 				onclick={() => ui.openLinkDialog()}
@@ -547,7 +547,7 @@
 			</button>
 		</div>
 	{:else if !visible.length}
-		<p class="py-10 text-center text-slate-500">
+		<p class="py-10 text-center text-slate-600 dark:text-slate-400">
 			{#if ui.query.trim()}
 				{t.dashboard.noMatches(ui.query.trim())}
 			{:else}
