@@ -14,8 +14,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
-    <img alt="The Linkify+ dashboard: link tiles with service logos, grouped into categories, with tag filters and a search field" src="docs/screenshots/dashboard-light.png" width="860">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/compact-dark.png">
+    <img alt="The Linkify+ dashboard in the compact layout: link tiles with service logos, grouped into categories and subcategories, with tag filters and a search field" src="docs/screenshots/compact-light.png" width="860">
   </picture>
 </p>
 
@@ -26,6 +26,7 @@ no external database and no internet access at runtime, and works on
 `amd64` and `arm64` alike.
 
 - [Features](#features)
+- [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Backups](#backups)
@@ -34,17 +35,94 @@ no external database and no internet access at runtime, and works on
 
 ## Features
 
-- Tile dashboard grouped by category, with a dedicated reorder mode for drag & drop
+- Links as tiles, grouped into categories with **one level of subcategories**
+- **Three layouts**: classic tiles, compact one-line tiles, or columns with one card per category
+- Per-category sort order: manual (drag & drop or keyboard), by name, or most used
 - Automatic favicon and page-title lookup, cached per origin inside the database
 - Three ways to give a link an icon: fetch the site's favicon, pick a symbol from the bundled Lucide set, or pick the actual service logo from 2,300 bundled logos — plus a field for your own image URL
+- **Icons that stay visible in both themes**: logos with light and dark variants switch with the theme, and any other icon that would vanish against its tile gets a contrasting plate
 - 5,500 bundled category icons — Lucide plus the Simple Icons brand set, searchable in German and English
 - Every icon and logo ships with the image, so nothing is fetched from a CDN at runtime
 - Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
-- "Frequently used" section driven by a click counter
-- One password for the whole app, dark mode, works without JavaScript
+- "Häufig benutzt" (frequently used) row driven by a click counter: one row, two rows, or off
+- One password for the whole app, light and dark mode, works without JavaScript
 - Multi-arch Docker image (`linux/amd64`, `linux/arm64`) with a built-in health check
 
 The interface is in German. Translations are welcome, see [Contributing](#contributing).
+
+## Screenshots
+
+The screenshots follow your GitHub theme. Each layout is one click in the
+settings, and nothing about your links changes between them.
+
+<table>
+  <tr>
+    <th width="50%">Kompakt (default)</th>
+    <th width="50%">Spalten</th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/compact-dark.png">
+        <img alt="Compact layout: one-line tiles with logo, name and tag dots" src="docs/screenshots/compact-light.png">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/columns-dark.png">
+        <img alt="Columns layout: one card per category with its subcategories, links listed as rows" src="docs/screenshots/columns-light.png">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Kacheln</th>
+    <th>Einstellungen</th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/comfortable-dark.png">
+        <img alt="Tiles layout: large tiles with the icon above the name" src="docs/screenshots/comfortable-light.png">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/settings-dark.png">
+        <img alt="Settings dialog: layout, rows of frequently used links, icon background" src="docs/screenshots/settings-light.png">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <th>Subcategories and sort order</th>
+    <th>Light and dark</th>
+  </tr>
+  <tr>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/category-dialog-dark.png">
+        <img alt="Category dialog: icon, name, parent category and link sort order" src="docs/screenshots/category-dialog-light.png">
+      </picture>
+    </td>
+    <td>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/compact-light.png">
+        <img alt="The compact layout in the opposite theme of the one shown above" src="docs/screenshots/compact-dark.png">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+### Icon contrast
+
+Plenty of service logos are black artwork that disappears on a dark tile.
+Logos that come in a light and a dark variant switch automatically; for
+everything else, Linkify+ samples the icon in the browser and puts a
+contrasting plate behind it only when it would otherwise vanish. Set
+"Icon-Hintergrund" to "Nie" to turn that off.
+
+| Icon-Hintergrund: Nie | Icon-Hintergrund: Automatisch |
+| --- | --- |
+| ![Dark theme without plates: the black Tasmota and dark purple MQTT logos are barely visible](docs/screenshots/contrast-off.png) | ![Dark theme with plates: Tasmota and MQTT sit on a light plate, the other logos are unchanged](docs/screenshots/contrast-auto.png) |
 
 ## Quick start
 
