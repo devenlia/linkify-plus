@@ -8,6 +8,8 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added
 
 - Subcategories: a category can sit inside another one, one level deep. Each
@@ -24,6 +26,8 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 - The compact layout with one-line tiles is the new default. The previous look
   is still available as "Kacheln" in the settings.
+- A database migration adds subcategories and per-category sorting on the
+  first start. It only adds columns, but back up `data/` before upgrading.
 
 ### Security
 
@@ -114,7 +118,8 @@ First public release.
 - Multi-arch Docker image (`linux/amd64`, `linux/arm64`) published to Docker
   Hub on every GitHub release.
 
-[Unreleased]: https://github.com/devenlia/linkify-plus/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/devenlia/linkify-plus/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/devenlia/linkify-plus/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/devenlia/linkify-plus/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/devenlia/linkify-plus/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/devenlia/linkify-plus/releases/tag/v0.1.0
