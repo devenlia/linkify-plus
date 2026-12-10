@@ -9,7 +9,7 @@
 		plates = true
 	}: {
 		link: LinkView;
-		size?: 'xs' | 'sm' | 'md';
+		size?: 'xs' | 'row' | 'sm' | 'md';
 		/** Contrast plate behind image icons that would vanish on the tile. */
 		plates?: boolean;
 	} = $props();
@@ -37,7 +37,7 @@
 	);
 	const box = $derived(
 		'shrink-0 ' +
-			(size === 'xs' ? 'size-5 text-[0.6rem]' : size === 'sm' ? 'size-7 text-xs' : 'size-10 text-base')
+			(size === 'xs' ? 'size-5 text-[0.6rem]' : size === 'row' ? 'size-6 text-[0.65rem]' : size === 'sm' ? 'size-7 text-xs' : 'size-10 text-base')
 	);
 	const plateOptions = $derived({ enabled: plates, dark: ui.dark });
 </script>

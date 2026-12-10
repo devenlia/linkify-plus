@@ -55,7 +55,9 @@
 		<header
 			class="sticky top-0 z-10 border-b border-slate-900/5 bg-slate-100/80 backdrop-blur dark:border-white/10 dark:bg-slate-950/80"
 		>
-			<div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+			<div
+				class="mx-auto flex items-center gap-3 px-4 py-3 {data.wide ? 'max-w-[112rem]' : 'max-w-6xl'}"
+			>
 				<a href="/" class="text-lg font-semibold tracking-tight whitespace-nowrap">
 					Linkify<span class="text-brand-500">+</span>
 				</a>

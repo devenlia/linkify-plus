@@ -42,7 +42,7 @@
 			? 'flex-col gap-2 rounded-tile p-3 text-center shadow-sm ring-1 ring-slate-900/5 hover:-translate-y-0.5 hover:shadow-md dark:ring-white/10 bg-white dark:bg-slate-900'
 			: variant === 'compact'
 				? 'h-11 gap-2.5 rounded-lg px-2.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-900/20 dark:ring-white/10 dark:hover:ring-white/25 bg-white dark:bg-slate-900'
-				: 'gap-2 rounded-md px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800'
+				: 'gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800'
 	);
 </script>
 
@@ -66,13 +66,12 @@
 			{selected ? 'outline-brand-500 dark:outline-brand-400 outline-2 outline-offset-2' : ''}
 			{ui.reorderMode ? 'cursor-grab active:cursor-grabbing' : ''}"
 	>
-		<LinkIcon {link} {plates} size={variant === 'tile' ? 'md' : variant === 'compact' ? 'sm' : 'xs'} />
+		<LinkIcon {link} {plates} size={variant === 'tile' ? 'md' : variant === 'compact' ? 'sm' : 'row'} />
 		<span
 			data-link-name
-			class="text-sm {variant === 'tile' ? 'line-clamp-2 font-medium' : 'min-w-0 truncate'} {variant ===
-			'compact'
-				? 'font-medium'
-				: ''}">{link.name}</span
+			class="{variant === 'tile' ? 'line-clamp-2 font-medium' : 'min-w-0 truncate'} {variant === 'row'
+				? 'text-[0.9375rem]'
+				: 'text-sm'} {variant === 'compact' ? 'font-medium' : ''}">{link.name}</span
 		>
 		{#if link.tags.length}
 			<span class="sr-only">{t.tile.tags(link.tags.join(', '))}</span>
