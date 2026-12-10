@@ -15,7 +15,7 @@ export const de: Messages = {
 		noOrder: 'Keine Reihenfolge übermittelt.'
 	},
 	header: {
-		search: 'Suchen …  (Taste /)',
+		search: 'Suchen …',
 		searchLabel: 'Links durchsuchen',
 		add: 'Hinzufügen',
 		closeMenu: 'Menü schließen',

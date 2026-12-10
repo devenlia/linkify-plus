@@ -17,7 +17,7 @@ export const en = {
 		noOrder: 'No order was submitted.'
 	},
 	header: {
-		search: 'Search …  (press /)',
+		search: 'Search …',
 		searchLabel: 'Search links',
 		add: 'Add',
 		closeMenu: 'Close menu',

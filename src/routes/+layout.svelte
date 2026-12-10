@@ -52,12 +52,13 @@
 		<header
 			class="sticky top-0 z-10 border-b border-slate-900/5 bg-slate-100/80 backdrop-blur dark:border-white/10 dark:bg-slate-950/80"
 		>
-			<div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-				<a href="/" class="text-lg font-semibold tracking-tight whitespace-nowrap">
+			<!-- On a phone the search box gets a row of its own instead of being squeezed between the logo and five buttons. -->
+			<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 max-sm:gap-x-1">
+				<a href="/" class="mr-auto text-lg font-semibold tracking-tight whitespace-nowrap sm:mr-0">
 					Linkify<span class="text-brand-500">+</span>
 				</a>
 
-				<div class="relative mx-auto w-full max-w-md">
+				<div class="relative order-last mx-auto w-full basis-full sm:order-none sm:max-w-md sm:basis-auto">
 					<svg
 						viewBox="0 0 24 24"
 						class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400"
@@ -73,8 +74,14 @@
 						type="search"
 						placeholder={t.header.search}
 						aria-label={t.header.searchLabel}
-						class="w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 text-sm dark:border-slate-700 dark:bg-slate-900"
+						class="peer w-full min-w-0 rounded-lg border border-slate-300 bg-white py-2 pr-9 pl-9 text-sm dark:border-slate-700 dark:bg-slate-900"
 					/>
+					<!-- The shortcut hint, only where there is a keyboard to press it on. -->
+					<kbd
+						aria-hidden="true"
+						class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-slate-300 px-1.5 font-sans text-xs text-slate-500 peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden dark:border-slate-700 dark:text-slate-400 [@media(hover:none)]:hidden"
+						>/</kbd
+					>
 				</div>
 
 				<div class="relative">
@@ -84,7 +91,7 @@
 						aria-label={t.header.add}
 						aria-haspopup="menu"
 						aria-expanded={addOpen}
-						class="bg-brand-600 hover:bg-brand-700 grid size-9 place-items-center rounded-lg text-white"
+						class="bg-brand-600 hover:bg-brand-700 grid size-10 place-items-center sm:size-9 rounded-lg text-white"
 					>
 						<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
 							<path d="M12 5v14M5 12h14" />
@@ -150,7 +157,7 @@
 					aria-pressed={ui.reorderMode}
 					aria-label={t.header.reorder}
 					title={t.header.reorderTitle}
-					class="grid size-9 place-items-center rounded-lg
+					class="grid size-10 place-items-center sm:size-9 rounded-lg
 						{ui.reorderMode
 						? 'bg-brand-600 text-white'
 						: 'hover:bg-slate-200 dark:hover:bg-slate-800'}"
@@ -165,7 +172,7 @@
 					onclick={() => ui.openSettingsDialog()}
 					aria-label={t.header.settings}
 					title={t.header.settings}
-					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+					class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
 						<path
@@ -179,7 +186,7 @@
 					type="button"
 					onclick={() => ui.toggleTheme()}
 					aria-label={t.header.toggleTheme}
-					class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+					class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 				>
 					{#if ui.dark}
 						<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
@@ -199,7 +206,7 @@
 						<button
 							type="submit"
 							aria-label={t.header.logout}
-							class="grid size-9 place-items-center rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
+							class="grid size-10 place-items-center sm:size-9 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800"
 						>
 							<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2">
 								<path d="M15 12H3m0 0 4-4m-4 4 4 4M10 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8" />

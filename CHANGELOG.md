@@ -8,6 +8,16 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- On a phone the search box gets a row of its own below the logo and buttons, and the
+  header buttons are larger. The `/` shortcut is shown as a key hint instead of in the
+  placeholder, and only on devices with a keyboard.
+
+### Fixed
+
+- Focusing a form field on an iPhone no longer zooms the page in.
+
 ## [0.3.1] - 2026-12-10
 
 ### Security
