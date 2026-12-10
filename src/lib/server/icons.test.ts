@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getIcon, searchIcons } from './icons';
-import { hasLogo, logoName, searchLogos } from './logos';
+import { existsSync } from 'node:fs';
+import { hasLogo, logoName, searchLogos, themedLogo } from './logos';
 
 describe('getIcon', () => {
 	it('resolves an icon id to its markup', () => {
@@ -81,6 +82,23 @@ describe('logos', () => {
 	it('ranks the exact name first', () => {
 		expect(searchLogos('jellyfin')[0]).toBe('jellyfin');
 		expect(searchLogos('home assistant')[0]).toBe('home-assistant');
+	});
+
+	it('pick the light variant of a dark logo for the dark theme', () => {
+		// Upstream labels `portainer-dark` as the dark variant, but it is the
+		// light artwork: the sync script measures instead of trusting labels.
+		expect(themedLogo('github')).toEqual({ light: 'github', dark: 'github-light' });
+		expect(themedLogo('portainer')).toEqual({ light: 'portainer', dark: 'portainer-dark' });
+		expect(themedLogo('jellyfin')).toBeNull();
+		expect(themedLogo(null)).toBeNull();
+	});
+
+	it('ship every themed variant as a file', () => {
+		for (const name of ['github', 'portainer', 'tailscale', 'apple']) {
+			const themed = themedLogo(name)!;
+			expect(existsSync(`static/logos/${themed.light}.svg`)).toBe(true);
+			expect(existsSync(`static/logos/${themed.dark}.svg`)).toBe(true);
+		}
 	});
 
 	it('suggests common services before anything is typed', () => {

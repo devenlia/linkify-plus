@@ -27,6 +27,7 @@ class UiState {
 		category: null
 	});
 	tagDialogOpen = $state(false);
+	settingsDialogOpen = $state(false);
 
 	constructor() {
 		if (browser) {
@@ -44,6 +45,10 @@ class UiState {
 
 	openTagDialog(): void {
 		this.tagDialogOpen = true;
+	}
+
+	openSettingsDialog(): void {
+		this.settingsDialogOpen = true;
 	}
 
 	toggleTheme(): void {

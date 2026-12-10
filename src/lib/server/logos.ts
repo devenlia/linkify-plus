@@ -9,10 +9,16 @@
  * segmented network the favicon fetch is exactly the thing that fails, so a
  * logo picker reaching for a CDN would fail in the same situations.
  */
-import { LOGO_PREFIX } from '$lib/types';
+import { LOGO_PREFIX, type ThemedLogo } from '$lib/types';
 import raw from './logo-index.json?raw';
 
-type Index = { commit: string; count: number; terms: Record<string, string> };
+type Index = {
+	commit: string;
+	count: number;
+	terms: Record<string, string>;
+	/** name -> [file for the light theme, file for the dark theme] */
+	themed?: Record<string, [string, string]>;
+};
 
 const NAME = /^[a-z0-9][a-z0-9._-]*$/;
 
@@ -53,6 +59,16 @@ export function logoName(value: string | null | undefined): string | null {
 	if (!value?.startsWith(LOGO_PREFIX)) return null;
 	const name = value.slice(LOGO_PREFIX.length);
 	return hasLogo(name) ? name : null;
+}
+
+/**
+ * The files to draw per theme for a logo that ships a light and a dark
+ * variant, or null when one file serves both.
+ */
+export function themedLogo(name: string | null): ThemedLogo | null {
+	if (!name) return null;
+	const pair = load().themed?.[name];
+	return pair ? { light: pair[0], dark: pair[1] } : null;
 }
 
 /**

@@ -43,6 +43,13 @@
 	gap: 0.75rem;
 }
 
+/* One-line tiles of the compact layout. */
+@utility tile-grid-compact {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+	gap: 0.5rem;
+}
+
 @layer components {
 	/*
 	 * Tag chips take their colour from an inline `--tag` custom property, so a
@@ -78,5 +85,24 @@
 
 	.tag-dot {
 		background: var(--tag);
+	}
+}
+
+@layer components {
+	/*
+	 * Set by the `plate` action on image icons that would vanish against the
+	 * tile. The plate takes the opposite brightness of the theme's tile.
+	 */
+	img[data-plate] {
+		padding: 3px;
+		border-radius: 0.375rem;
+	}
+
+	img[data-plate='light'] {
+		background: var(--color-slate-200);
+	}
+
+	img[data-plate='dark'] {
+		background: var(--color-slate-800);
 	}
 }

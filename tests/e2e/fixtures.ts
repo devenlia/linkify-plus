@@ -70,4 +70,4 @@ export async function editLink(page: Page, scope: Locator, name: string): Promis
 
 /** Link names of a section, in the order they are shown. */
 export const order = (scope: Locator): Promise<string[]> =>
-	scope.locator('a[href] span.line-clamp-2').allTextContents();
+	scope.locator('a[href] [data-link-name]').allTextContents();

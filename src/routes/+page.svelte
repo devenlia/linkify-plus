@@ -4,9 +4,10 @@
 	import CategoryIcon from '$lib/components/CategoryIcon.svelte';
 	import LinkDialog from '$lib/components/LinkDialog.svelte';
 	import LinkTile from '$lib/components/LinkTile.svelte';
+	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import TagDialog from '$lib/components/TagDialog.svelte';
 	import { matchesFilter, ui } from '$lib/stores/ui.svelte';
-	import { tagColor, type CategoryView, type LinkView } from '$lib/types';
+	import { sortLinks, tagColor, type CategoryView, type LinkView } from '$lib/types';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -21,24 +22,70 @@
 	/** Tag name to colour, looked up once instead of per tile. */
 	const colors = $derived(new Map(data.tags.map((tag) => [tag.name, tag.color])));
 
+	const settings = $derived(data.settings);
+	const layout = $derived(settings.layout);
+	const plates = $derived(settings.iconPlates === 'auto');
+	const variant = $derived(
+		layout === 'comfortable' ? 'tile' : layout === 'compact' ? 'compact' : 'row'
+	);
+
+	type Group = { category: CategoryView | null; links: LinkView[]; children: Group[] };
+
 	const groups = $derived.by(() => {
-		const result: { category: CategoryView | null; links: LinkView[] }[] = data.categories
-			.map((category) => ({
-				category,
-				links: visible.filter((link) => link.categoryId === category.id)
-			}))
-			// While searching, a category without hits is noise — and its "nothing
-			// here yet" hint would be plainly wrong.
-			.filter((group) => !ui.filtering || group.links.length);
-		const loose = visible.filter((link) => link.categoryId === null);
+		const byCategory = new Map<number | null, LinkView[]>();
+		for (const link of visible) {
+			const list = byCategory.get(link.categoryId);
+			if (list) list.push(link);
+			else byCategory.set(link.categoryId, [link]);
+		}
+		const groupOf = (category: CategoryView): Group => ({
+			category,
+			links: sortLinks(byCategory.get(category.id) ?? [], category.sortMode),
+			children: []
+		});
+		// While searching, a category without hits is noise — and its "nothing
+		// here yet" hint would be plainly wrong.
+		const keep = (group: Group) => !ui.filtering || group.links.length || group.children.length;
+
+		const result: Group[] = data.categories
+			.filter((category) => category.parentId === null)
+			.map((category) => {
+				const group = groupOf(category);
+				group.children = data.categories
+					.filter((child) => child.parentId === category.id)
+					.map(groupOf)
+					.filter(keep);
+				return group;
+			})
+			.filter(keep);
+
+		const loose = byCategory.get(null) ?? [];
 		if (loose.length || (ui.reorderMode && !ui.filtering)) {
-			result.push({ category: null, links: loose });
+			result.push({ category: null, links: loose, children: [] });
 		}
 		return result;
 	});
 
+	/** A parent that only holds subcategories needs no empty grid of its own. */
+	const showsOwnGrid = (group: Group) =>
+		group.links.length > 0 || !group.children.length || (ui.reorderMode && !ui.filtering);
+
+	/** Columns the frequent grid currently has, so it shows whole rows only. */
+	let frequentGrid = $state<HTMLElement | null>(null);
+	let frequentColumns = $state(6);
+	$effect(() => {
+		const grid = frequentGrid;
+		if (!grid) return;
+		const observer = new ResizeObserver(() => {
+			const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean);
+			frequentColumns = Math.max(1, tracks.length);
+		});
+		observer.observe(grid);
+		return () => observer.disconnect();
+	});
+
 	const frequent = $derived(
-		ui.filtering || ui.reorderMode
+		ui.filtering || ui.reorderMode || !settings.frequentRows
 			? []
 			: links
 					.filter((link) => link.clickCount > 0)
@@ -46,7 +93,7 @@
 						(a, b) =>
 							b.clickCount - a.clickCount || (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0)
 					)
-					.slice(0, 8)
+					.slice(0, frequentColumns * settings.frequentRows)
 	);
 
 	$effect(() => {
@@ -177,7 +224,11 @@
 	}
 
 	async function moveCategory(category: CategoryView, direction: -1 | 1) {
-		const ids = data.categories.map((entry) => entry.id);
+		// Only among its siblings: top-level categories, or the subcategories of
+		// one parent.
+		const ids = data.categories
+			.filter((entry) => entry.parentId === category.parentId)
+			.map((entry) => entry.id);
 		const index = ids.indexOf(category.id);
 		const target = index + direction;
 		if (index === -1 || target < 0 || target >= ids.length) return;
@@ -189,6 +240,142 @@
 </script>
 
 <svelte:head><title>Linkify+</title></svelte:head>
+
+{#snippet header(group: Group, level: 2 | 3)}
+	{@const id = group.category?.id ?? 'none'}
+	{@const name = group.category?.name ?? 'Ohne Kategorie'}
+	<div
+		class="group/cat flex items-center gap-1 {level === 3
+			? 'mb-1.5'
+			: layout === 'columns'
+				? 'mb-1 px-1.5 pt-0.5'
+				: 'mb-2'}"
+	>
+		{#if level === 2}
+			<h2 id="group-{id}" class="flex items-center gap-2 text-sm font-semibold">
+				{#if group.category}
+					<CategoryIcon markup={group.category.iconSvg} fallback={group.category.icon} size="size-4" />
+				{/if}
+				{name}
+			</h2>
+		{:else}
+			<h3
+				id="group-{id}"
+				class="text-xs font-semibold text-slate-500 {layout === 'columns'
+					? 'px-1.5 tracking-wide uppercase'
+					: ''}"
+			>
+				{name}
+			</h3>
+		{/if}
+		<span class="text-xs text-slate-400" aria-hidden="true">
+			{group.links.length + group.children.reduce((sum, child) => sum + child.links.length, 0)}
+		</span>
+
+		<!-- Same idea as on the tiles: edit affordances on hover, no mode. -->
+		<div
+			class="flex items-center gap-0.5 opacity-0 transition group-focus-within/cat:opacity-100 group-hover/cat:opacity-100"
+		>
+			{#if group.category}
+				<button
+					type="button"
+					onclick={() => ui.openCategoryDialog(group.category)}
+					aria-label="Kategorie {name} bearbeiten"
+					class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+				>
+					<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
+						<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+					</svg>
+				</button>
+			{/if}
+			<button
+				type="button"
+				onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
+				aria-label="Link in {name} anlegen"
+				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+			>
+				<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
+					<path d="M12 5v14M5 12h14" />
+				</svg>
+			</button>
+		</div>
+
+		{#if ui.reorderMode && group.category}
+			<button
+				type="button"
+				onclick={() => moveCategory(group.category!, -1)}
+				aria-label="Kategorie nach oben"
+				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↑</button
+			>
+			<button
+				type="button"
+				onclick={() => moveCategory(group.category!, 1)}
+				aria-label="Kategorie nach unten"
+				class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100">↓</button
+			>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet grid(group: Group)}
+	{@const manual = !group.category || group.category.sortMode === 'manual'}
+	<div
+		class="{layout === 'columns'
+			? 'flex min-h-8 flex-col'
+			: layout === 'compact'
+				? 'tile-grid-compact min-h-14'
+				: 'tile-grid min-h-24'} rounded-xl p-1 {draggingId !== null
+			? 'ring-1 ring-slate-300 ring-dashed dark:ring-slate-700'
+			: ''}"
+		role="list"
+		ondragover={(event) => handleDragOverGroup(event, group.category?.id ?? null)}
+		ondrop={handleDrop}
+	>
+		{#each group.links as link (link.id)}
+			<div class="group/tile relative h-full">
+				<LinkTile
+					{link}
+					{colors}
+					{plates}
+					{variant}
+					onedit={(entry) => ui.openLinkDialog(entry)}
+					ondragstart={handleDragStart}
+					ondragover={(_, entry) => handleDragOverTile(entry)}
+					ondragend={handleDragEnd}
+				/>
+				{#if ui.reorderMode && manual}
+					<div
+						class="absolute flex gap-1 opacity-0 transition group-focus-within/tile:opacity-100 group-hover/tile:opacity-100
+							{variant === 'row'
+							? 'top-1/2 right-8 -translate-y-1/2'
+							: 'inset-x-0 -bottom-3 justify-center'}"
+					>
+						<button
+							type="button"
+							onclick={() => nudge(link, -1)}
+							aria-label="{link.name} nach vorne"
+							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
+							>←</button
+						>
+						<button
+							type="button"
+							onclick={() => nudge(link, 1)}
+							aria-label="{link.name} nach hinten"
+							class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
+							>→</button
+						>
+					</div>
+				{/if}
+			</div>
+		{/each}
+
+		{#if !group.links.length}
+			<p class="col-span-full self-center px-1.5 py-2 text-sm text-slate-400">
+				Noch nichts hier — über <span class="font-medium">+</span> oben einen Link anlegen.
+			</p>
+		{/if}
+	</div>
+{/snippet}
 
 <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
 	{#if data.tags.length}
@@ -217,130 +404,56 @@
 	{/if}
 
 	{#if frequent.length}
-		<section class="mb-8" aria-labelledby="group-frequent">
+		<section class="mb-6" aria-labelledby="group-frequent">
 			<h2
 				id="group-frequent"
-				class="mb-3 text-xs font-semibold tracking-wider text-slate-500 uppercase"
+				class="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase"
 			>
 				Häufig benutzt
 			</h2>
-			<div class="tile-grid">
+			<div bind:this={frequentGrid} class={layout === 'comfortable' ? 'tile-grid' : 'tile-grid-compact'}>
 				{#each frequent as link (link.id)}
-					<LinkTile {link} {colors} onedit={(entry) => ui.openLinkDialog(entry)} />
+					<LinkTile
+						{link}
+						{colors}
+						{plates}
+						variant={layout === 'comfortable' ? 'tile' : 'compact'}
+						onedit={(entry) => ui.openLinkDialog(entry)}
+					/>
 				{/each}
 			</div>
 		</section>
 	{/if}
 
-	{#each groups as group (group.category?.id ?? 0)}
-		<section class="mb-8" aria-labelledby="group-{group.category?.id ?? 'none'}">
-			<div class="group/cat mb-3 flex items-center gap-1">
-				<h2 id="group-{group.category?.id ?? 'none'}" class="flex items-center gap-2 text-sm font-semibold">
-					{#if group.category}
-						<CategoryIcon
-							markup={group.category.iconSvg}
-							fallback={group.category.icon}
-							size="size-4"
-						/>
-					{/if}
-					{group.category?.name ?? 'Ohne Kategorie'}
-				</h2>
-
-				<!-- Same idea as on the tiles: edit affordances on hover, no mode. -->
-				<div
-					class="flex items-center gap-0.5 opacity-0 transition group-focus-within/cat:opacity-100 group-hover/cat:opacity-100"
-				>
-					{#if group.category}
-						<button
-							type="button"
-							onclick={() => ui.openCategoryDialog(group.category)}
-							aria-label="Kategorie {group.category.name} bearbeiten"
-							class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-						>
-							<svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2">
-								<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-							</svg>
-						</button>
-					{/if}
-					<button
-						type="button"
-						onclick={() => ui.openLinkDialog(null, group.category?.id ?? null)}
-						aria-label="Link in {group.category?.name ?? 'Ohne Kategorie'} anlegen"
-						class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-					>
-						<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2">
-							<path d="M12 5v14M5 12h14" />
-						</svg>
-					</button>
-				</div>
-
-				{#if ui.reorderMode && group.category}
-					<button
-						type="button"
-						onclick={() => moveCategory(group.category!, -1)}
-						aria-label="Kategorie nach oben"
-						class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-						>↑</button
-					>
-					<button
-						type="button"
-						onclick={() => moveCategory(group.category!, 1)}
-						aria-label="Kategorie nach unten"
-						class="grid size-6 place-items-center rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-						>↓</button
-					>
-				{/if}
-			</div>
-
-			<div
-				class="tile-grid min-h-24 rounded-xl p-1 {draggingId !== null
-					? 'ring-1 ring-slate-300 ring-dashed dark:ring-slate-700'
-					: ''}"
-				role="list"
-				ondragover={(event) => handleDragOverGroup(event, group.category?.id ?? null)}
-				ondrop={handleDrop}
+	<div class={layout === 'columns' ? 'columns-1 gap-3 sm:columns-2 lg:columns-3 xl:columns-4' : ''}>
+		{#each groups as group (group.category?.id ?? 0)}
+			<section
+				class={layout === 'columns'
+					? 'mb-3 break-inside-avoid rounded-xl bg-white p-2 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10'
+					: layout === 'compact'
+						? 'mb-5'
+						: 'mb-8'}
+				aria-labelledby="group-{group.category?.id ?? 'none'}"
 			>
-				{#each group.links as link (link.id)}
-					<div class="group/tile relative h-full">
-						<LinkTile
-							{link}
-							{colors}
-							onedit={(entry) => ui.openLinkDialog(entry)}
-							ondragstart={handleDragStart}
-							ondragover={(_, entry) => handleDragOverTile(entry)}
-							ondragend={handleDragEnd}
-						/>
-						{#if ui.reorderMode}
-							<div
-								class="absolute inset-x-0 -bottom-3 flex justify-center gap-1 opacity-0 transition group-focus-within/tile:opacity-100 group-hover/tile:opacity-100"
-							>
-								<button
-									type="button"
-									onclick={() => nudge(link, -1)}
-									aria-label="{link.name} nach vorne"
-									class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
-									>←</button
-								>
-								<button
-									type="button"
-									onclick={() => nudge(link, 1)}
-									aria-label="{link.name} nach hinten"
-									class="grid size-6 place-items-center rounded-full bg-slate-800 text-xs text-white dark:bg-slate-200 dark:text-slate-900"
-									>→</button
-								>
-							</div>
-						{/if}
-					</div>
-				{/each}
-
-				{#if !group.links.length}
-					<p class="col-span-full self-center py-4 text-sm text-slate-400">
-						Noch nichts hier — über <span class="font-medium">+</span> oben einen Link anlegen.
-					</p>
+				{@render header(group, 2)}
+				{#if showsOwnGrid(group)}
+					{@render grid(group)}
 				{/if}
-			</div>
-		</section>
-	{/each}
+
+				{#each group.children as child (child.category?.id)}
+					<section
+						class={layout === 'columns'
+							? 'mt-1.5 border-t border-slate-200 pt-1.5 dark:border-slate-800'
+							: 'mt-3 ml-2 border-l border-slate-300 pl-3 dark:border-slate-700'}
+						aria-labelledby="group-{child.category?.id}"
+					>
+						{@render header(child, 3)}
+						{@render grid(child)}
+					</section>
+				{/each}
+			</section>
+		{/each}
+	</div>
 
 	{#if !data.links.length}
 		<div class="rounded-2xl bg-white p-10 text-center dark:bg-slate-900">
@@ -371,5 +484,10 @@
 	knownTags={data.tags}
 	defaultCategoryId={ui.linkDialog.categoryId}
 />
-<CategoryDialog bind:open={ui.categoryDialog.open} category={ui.categoryDialog.category} />
+<CategoryDialog
+	bind:open={ui.categoryDialog.open}
+	category={ui.categoryDialog.category}
+	categories={data.categories}
+/>
 <TagDialog bind:open={ui.tagDialogOpen} tags={data.tags} />
+<SettingsDialog bind:open={ui.settingsDialogOpen} {settings} />

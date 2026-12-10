@@ -3,9 +3,12 @@ import {
 	categoryExists,
 	createCategory,
 	deleteCategory,
+	getCategory,
+	hasChildren,
 	listCategories,
 	reorderCategories,
-	updateCategory
+	updateCategory,
+	type CategoryInput
 } from '$lib/server/db/categories';
 import {
 	createLink,
@@ -27,10 +30,17 @@ import {
 	tagNameTaken,
 	updateTag
 } from '$lib/server/db/tags';
+import { getUiSettings, saveUiSettings } from '$lib/server/db/settings';
 import { normalizeUrl, resolveSite } from '$lib/server/favicon';
 import { getIcon } from '$lib/server/icons';
-import { logoName } from '$lib/server/logos';
-import { faviconErrorMessage, LOGO_PREFIX, randomTagColor } from '$lib/types';
+import { logoName, themedLogo } from '$lib/server/logos';
+import {
+	faviconErrorMessage,
+	isSortMode,
+	LOGO_PREFIX,
+	parseUiSettings,
+	randomTagColor
+} from '$lib/types';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
@@ -42,8 +52,13 @@ export const load: PageServerLoad = () => ({
 	})),
 	// Same reason as the categories: an icon-library override is resolved here
 	// so no icon data has to reach the browser.
-	links: listLinks().map((link) => ({ ...link, iconSvg: getIcon(link.iconOverride) })),
-	tags: listTags()
+	links: listLinks().map((link) => ({
+		...link,
+		iconSvg: getIcon(link.iconOverride),
+		themedLogo: themedLogo(logoName(link.iconOverride))
+	})),
+	tags: listTags(),
+	settings: getUiSettings()
 });
 
 const text = (data: FormData, key: string): string => String(data.get(key) ?? '').trim();
@@ -118,6 +133,37 @@ async function readLinkForm(
 	};
 }
 
+const CATEGORY_GONE = 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu laden.';
+
+/**
+ * Reads the category form. Subcategories are one level deep: the parent must
+ * be a top-level category, and a category with children of its own stays at
+ * the top.
+ */
+function readCategoryForm(data: FormData, id: number | null): CategoryInput | { error: string } {
+	const name = text(data, 'name');
+	if (!name) return { error: 'Bitte einen Namen angeben.' };
+
+	let parentId = optionalNumber(data, 'parentId');
+	if (parentId !== null) {
+		const parent = getCategory(parentId);
+		if (!parent || parent.id === id) parentId = null;
+		else if (parent.parentId !== null) {
+			return { error: 'Unterkategorien können keine weiteren Unterkategorien haben.' };
+		} else if (id !== null && hasChildren(id)) {
+			return { error: 'Diese Kategorie hat selbst Unterkategorien und bleibt deshalb oben.' };
+		}
+	}
+
+	const sortMode = text(data, 'sortMode');
+	return {
+		name: name.slice(0, 60),
+		icon: text(data, 'icon').slice(0, 64) || null,
+		parentId,
+		sortMode: isSortMode(sortMode) ? sortMode : 'manual'
+	};
+}
+
 const LINK_GONE = 'Den Link gibt es nicht mehr. Bitte die Seite neu laden.';
 
 export const actions: Actions = {
@@ -168,21 +214,20 @@ export const actions: Actions = {
 	},
 
 	createCategory: async ({ request }) => {
-		const data = await request.formData();
-		const name = text(data, 'name');
-		if (!name) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		createCategory(name.slice(0, 60), text(data, 'icon').slice(0, 64) || null);
+		const parsed = readCategoryForm(await request.formData(), null);
+		if ('error' in parsed) return fail(400, { error: parsed.error });
+		createCategory(parsed);
 		return { success: true };
 	},
 
 	updateCategory: async ({ request }) => {
 		const data = await request.formData();
 		const id = requireId(data);
-		const name = text(data, 'name');
-		if (!id || !name) return fail(400, { error: 'Bitte einen Namen angeben.' });
-		if (!updateCategory(id, name.slice(0, 60), text(data, 'icon').slice(0, 64) || null)) {
-			return fail(404, { error: 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu laden.' });
-		}
+		if (!id) return fail(400, { error: 'Bitte einen Namen angeben.' });
+		if (!categoryExists(id)) return fail(404, { error: CATEGORY_GONE });
+		const parsed = readCategoryForm(data, id);
+		if ('error' in parsed) return fail(400, { error: parsed.error });
+		if (!updateCategory(id, parsed)) return fail(404, { error: CATEGORY_GONE });
 		return { success: true };
 	},
 
@@ -233,7 +278,7 @@ export const actions: Actions = {
 		if (!ids.length) return fail(400, { error: 'Keine Reihenfolge übermittelt.' });
 		const categoryId = optionalNumber(data, 'categoryId');
 		if (categoryId !== null && !categoryExists(categoryId)) {
-			return fail(404, { error: 'Die Kategorie gibt es nicht mehr. Bitte die Seite neu laden.' });
+			return fail(404, { error: CATEGORY_GONE });
 		}
 		reorderLinks(categoryId, ids);
 		return { success: true };
@@ -243,6 +288,18 @@ export const actions: Actions = {
 		const ids = parseIdList(text(await request.formData(), 'ids'));
 		if (!ids.length) return fail(400, { error: 'Keine Reihenfolge übermittelt.' });
 		reorderCategories(ids);
+		return { success: true };
+	},
+
+	saveSettings: async ({ request }) => {
+		const data = await request.formData();
+		saveUiSettings(
+			parseUiSettings({
+				layout: text(data, 'layout'),
+				frequentRows: text(data, 'frequentRows'),
+				iconPlates: text(data, 'iconPlates')
+			})
+		);
 		return { success: true };
 	}
 };

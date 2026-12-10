@@ -344,7 +344,12 @@
 			>
 				<option value="">Ohne Kategorie</option>
 				{#each categories as category (category.id)}
-					<option value={String(category.id)}>{category.name}</option>
+					{@const parent = category.parentId
+						? categories.find((entry) => entry.id === category.parentId)
+						: null}
+					<option value={String(category.id)}
+						>{parent ? `${parent.name} / ${category.name}` : category.name}</option
+					>
 				{/each}
 			</select>
 		</label>
