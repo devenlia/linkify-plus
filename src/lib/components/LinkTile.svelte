@@ -48,7 +48,7 @@
 		variant === 'tile'
 			? 'flex-col gap-2 rounded-tile p-3 text-center shadow-sm ring-1 ring-slate-900/5 hover:-translate-y-0.5 hover:shadow-md dark:ring-white/10 bg-white dark:bg-slate-900'
 			: variant === 'compact'
-				? 'h-11 gap-2.5 rounded-lg px-2.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-900/20 dark:ring-white/10 dark:hover:ring-white/25 bg-white dark:bg-slate-900'
+				? 'min-h-11 gap-2.5 rounded-lg px-2.5 shadow-sm ring-1 ring-slate-900/5 hover:ring-slate-900/20 dark:ring-white/10 dark:hover:ring-white/25 bg-white dark:bg-slate-900'
 				: 'gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800'
 	);
 	/** Room on the right for the pencil and, on touch, the move buttons. */
