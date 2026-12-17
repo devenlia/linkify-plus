@@ -36,6 +36,32 @@ test('"Frequently used" can be switched off', async ({ page, context }) => {
 	await expect(page.getByRole('region', { name: 'Frequently used' })).toHaveCount(0);
 });
 
+test('one-line tiles in "Frequently used" keep room around the icon', async ({ page, context }) => {
+	await page.goto('/');
+	const name = unique('Rand');
+	await createLink(page, { name, url: SELF_URL });
+	const popup = context.waitForEvent('page');
+	await tile(page, name).first().click();
+	await (await popup).close();
+	const frequent = page.getByRole('region', { name: 'Frequently used' });
+	await expect.poll(async () => {
+		await page.reload();
+		return frequent.count();
+	}).toBe(1);
+
+	// The tile used to collapse to the height of its icon here, unlike in the
+	// category grids, which stretch their rows.
+	for (const layout of ['Compact', 'Columns']) {
+		await saveSettings(page, [layout]);
+		const link = frequent.locator('a[href]').first();
+		const box = (await link.boundingBox())!;
+		const icon = (await link.locator('img, svg, span').first().boundingBox())!;
+		expect(box.height, layout).toBeGreaterThanOrEqual(44);
+		expect(icon.y - box.y, layout).toBeGreaterThanOrEqual(6);
+		expect(box.y + box.height - (icon.y + icon.height), layout).toBeGreaterThanOrEqual(6);
+	}
+});
+
 test('the column layout still shows and edits links', async ({ page }) => {
 	await page.goto('/');
 	const category = unique('Spalte');

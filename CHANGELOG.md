@@ -46,6 +46,8 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ### Fixed
 
+- In the compact and column layouts, the tiles under "Frequently used" collapsed to the
+  height of their icon, which then touched the tile's edges.
 - Focusing a form field on an iPhone no longer zooms the page in.
 - A save that failed on the server or never reached it closed the dialog and lost the
   input. The dialog now stays open and says what went wrong.
