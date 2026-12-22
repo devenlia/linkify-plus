@@ -18,6 +18,10 @@ updates:
       # Pinned to the version whose Chromium is preinstalled in the dev
       # container; bump it by hand together with that image.
       - dependency-name: '@playwright/test'
+      # svelte-check supports TypeScript 7 only experimentally and needs an
+      # extra content mapper for it; stay on 6 until that support is stable.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
