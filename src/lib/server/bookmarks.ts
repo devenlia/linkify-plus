@@ -48,10 +48,10 @@ export function parseBookmarks(text: string): { bookmarks: Bookmark[]; skipped: 
 	/** The entry a `<DD>` describes. */
 	let last: Bookmark | null = null;
 
-	const contentAfter = (index: number, end: RegExp) => {
-		end.lastIndex = index;
-		const stop = end.exec(text)?.index ?? text.length;
-		return decodeEntities(text.slice(index, stop).replace(/<[^>]*>/g, ''))
+	/** Browsers escape names and descriptions, so the text ends at the next tag, whichever it is. */
+	const textAfter = (index: number) => {
+		const end = text.indexOf('<', index);
+		return decodeEntities(text.slice(index, end === -1 ? undefined : end))
 			.replace(/\s+/g, ' ')
 			.trim();
 	};
@@ -72,7 +72,7 @@ export function parseBookmarks(text: string): { bookmarks: Bookmark[]; skipped: 
 			const attrs = attributes(source);
 			// The browser's own top folders ("Bookmarks bar") say nothing about the links.
 			const builtIn = attrs.has('personal_toolbar_folder') || attrs.has('unfiled_bookmarks_folder');
-			nextFolder = builtIn ? null : contentAfter(after, /<\/h3/gi).slice(0, 60) || null;
+			nextFolder = builtIn ? null : textAfter(after).slice(0, 60) || null;
 			last = null;
 		} else if (tag === 'a') {
 			const attrs = attributes(source);
@@ -85,7 +85,7 @@ export function parseBookmarks(text: string): { bookmarks: Bookmark[]; skipped: 
 				continue;
 			}
 			last = {
-				name: contentAfter(after, /<\/a/gi).slice(0, 120) || new URL(url).hostname,
+				name: textAfter(after).slice(0, 120) || new URL(url).hostname,
 				url,
 				description: null,
 				tags: parseTagInput(attrs.get('tags') ?? ''),
@@ -93,7 +93,7 @@ export function parseBookmarks(text: string): { bookmarks: Bookmark[]; skipped: 
 			};
 			bookmarks.push(last);
 		} else if (last) {
-			last.description = contentAfter(after, /</g).slice(0, 300) || null;
+			last.description = textAfter(after).slice(0, 300) || null;
 			last = null;
 		}
 	}
