@@ -8,6 +8,21 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- Search forgives typos when nothing matches as typed: "jelyfin" finds Jellyfin. It also
+  ignores accents, and spaces and punctuation in names, so "pihole" finds Pi-hole.
+
+### Changed
+
+- Enter in the search box opens the best match instead of the first one on screen: names
+  come before tags, tags before URLs and descriptions, and among equals the link opened
+  most often wins. The results stay in their categories.
+
+### Fixed
+
+- A search result selected with the arrow keys could end up hidden behind the header.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

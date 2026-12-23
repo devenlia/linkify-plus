@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Link } from '#lib/types.ts';
-import { matchesFilter, ui } from './ui.svelte';
+import { ui } from './ui.svelte';
 
 const link: Link = {
 	id: 1,
@@ -15,32 +15,6 @@ const link: Link = {
 	lastOpenedAt: null,
 	tags: ['Monitoring', 'ops']
 };
-
-describe('matchesFilter', () => {
-	it('matches everything without a filter', () => {
-		expect(matchesFilter(link, '', [])).toBe(true);
-		expect(matchesFilter(link, '   ', [])).toBe(true);
-	});
-
-	it('searches name, URL, description and tags, ignoring case', () => {
-		expect(matchesFilter(link, 'GRAF', [])).toBe(true);
-		expect(matchesFilter(link, 'home.lan', [])).toBe(true);
-		expect(matchesFilter(link, 'dashboards', [])).toBe(true);
-		expect(matchesFilter(link, 'monitoring', [])).toBe(true);
-		expect(matchesFilter(link, 'jellyfin', [])).toBe(false);
-	});
-
-	it('needs every word to match somewhere', () => {
-		expect(matchesFilter(link, 'grafana ops', [])).toBe(true);
-		expect(matchesFilter(link, 'grafana media', [])).toBe(false);
-	});
-
-	it('needs every selected tag', () => {
-		expect(matchesFilter(link, '', ['ops'])).toBe(true);
-		expect(matchesFilter(link, '', ['ops', 'Monitoring'])).toBe(true);
-		expect(matchesFilter(link, '', ['ops', 'media'])).toBe(false);
-	});
-});
 
 describe('ui store', () => {
 	it('toggles tags and resets the filter', () => {

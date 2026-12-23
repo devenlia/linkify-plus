@@ -11,7 +11,8 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { toasts } from '#lib/stores/toasts.svelte.ts';
 	import { columnCount, COLUMNS_COOKIE, packColumns } from '#lib/columns.ts';
-	import { matchesFilter, ui } from '#lib/stores/ui.svelte.ts';
+	import { bestHit, searchLinks } from '#lib/search.ts';
+	import { ui } from '#lib/stores/ui.svelte.ts';
 	import { sortLinks, tagColor, type CategoryView, type LinkView } from '#lib/types.ts';
 	import type { PageData } from './$types';
 
@@ -23,7 +24,9 @@
 	let draggingId = $state<number | null>(null);
 
 	const links = $derived(working ?? data.links);
-	const visible = $derived(links.filter((link) => matchesFilter(link, ui.query, ui.activeTags)));
+	/** Matching links by id, with how well they match. */
+	const scores = $derived(searchLinks(data.links, ui.query, ui.activeTags));
+	const visible = $derived(links.filter((link) => scores.has(link.id)));
 	/** Tag name to colour, looked up once instead of per tile. */
 	const colors = $derived(new Map(data.tags.map((tag) => [tag.name, tag.color])));
 
@@ -99,7 +102,7 @@
 	const savedCounts = $derived.by(() => {
 		const counts = new Map<number | null, number>();
 		for (const link of data.links) {
-			if (!matchesFilter(link, ui.query, ui.activeTags)) continue;
+			if (!scores.has(link.id)) continue;
 			counts.set(link.categoryId, (counts.get(link.categoryId) ?? 0) + 1);
 		}
 		return counts;
@@ -156,7 +159,8 @@
 	);
 	$effect(() => {
 		ui.hits = ui.filtering ? hits : [];
-		ui.hitIndex = 0;
+		// Tiles stay in their categories; only the selection goes to the best match.
+		ui.hitIndex = bestHit(hits, scores);
 	});
 
 	function orderMap(list: LinkView[]): Map<number | null, number[]> {

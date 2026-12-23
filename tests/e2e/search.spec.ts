@@ -100,7 +100,7 @@ test('marks the result Enter opens and lets the arrow keys pick another', async 
 	await expect(tile(group, first)).toHaveAttribute('data-selected', 'true');
 });
 
-test('Enter opens the first result as shown, not as stored', async ({ page }) => {
+test('equal matches: Enter opens the first one as shown, not as stored', async ({ page }) => {
 	const category = unique('Sortiert');
 	const needle = unique('ordnung').replace(' ', '');
 	await createCategory(page, category);
@@ -118,4 +118,61 @@ test('Enter opens the first result as shown, not as stored', async ({ page }) =>
 
 	await page.getByLabel('Search links').fill(needle);
 	await expect(tile(group, `${needle} A`)).toHaveAttribute('data-selected', 'true');
+});
+
+test('Enter opens the best match, not the first on screen', async ({ page }) => {
+	const category = unique('Relevanz');
+	const needle = unique('treffer').replace(' ', '');
+	await createCategory(page, category);
+	const target = new URL(`/health?${needle}`, SELF_URL).href;
+	// First on screen, but only its URL matches.
+	const weak = unique('Nur Adresse');
+	await createLink(page, { name: weak, url: `${SELF_URL}?${needle}`, category });
+	await createLink(page, { name: needle, url: target, category });
+	const group = section(page, category);
+
+	const search = page.getByLabel('Search links');
+	await search.fill(needle);
+	await expect(tile(group, needle)).toHaveAttribute('data-selected', 'true');
+	const popup = page.waitForEvent('popup');
+	await search.press('Enter');
+	const opened = await popup;
+	await opened.waitForLoadState();
+	expect(opened.url()).toBe(target);
+	await opened.close();
+
+	// The arrow keys follow the screen, so the weaker match is above.
+	await search.press('ArrowUp');
+	await expect(tile(group, weak)).toHaveAttribute('data-selected', 'true');
+});
+
+test('forgives a typo when nothing matches as typed', async ({ page }) => {
+	const category = unique('Tippfehler');
+	const name = unique('Vaultwarden');
+	await createCategory(page, category);
+	await createLink(page, { name, category });
+
+	await page.getByLabel('Search links').fill('vualtwarden');
+	await expect(tile(section(page, category), name)).toHaveAttribute('data-selected', 'true');
+});
+
+test('keeps the selected result clear of the sticky header', async ({ page }) => {
+	const category = unique('Scrollen');
+	const needle = unique('lang').replace(' ', '');
+	await createCategory(page, category);
+	for (const suffix of ['a', 'b', 'c', 'd']) {
+		await createLink(page, { name: `${needle} ${suffix}`, category });
+	}
+	// Narrow and low, so the results do not fit below the header.
+	await page.setViewportSize({ width: 320, height: 300 });
+	const search = page.getByLabel('Search links');
+	await search.fill(needle);
+	for (let i = 0; i < 3; i++) await search.press('ArrowDown');
+	for (let i = 0; i < 3; i++) await search.press('ArrowUp');
+	const first = tile(section(page, category), `${needle} a`);
+	await expect(first).toHaveAttribute('data-selected', 'true');
+	const header = await page.getByRole('banner').boundingBox();
+	await expect
+		.poll(async () => (await first.boundingBox())!.y)
+		.toBeGreaterThanOrEqual(header!.y + header!.height);
 });
