@@ -7,6 +7,7 @@
 	import LinkTile from '#lib/components/LinkTile.svelte';
 	import SettingsDialog from '#lib/components/SettingsDialog.svelte';
 	import TagDialog from '#lib/components/TagDialog.svelte';
+	import TransferDialog from '#lib/components/TransferDialog.svelte';
 	import { resultError } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { toasts } from '#lib/stores/toasts.svelte.ts';
@@ -157,6 +158,27 @@
 	$effect(() => {
 		ui.hits = ui.filtering ? hits : [];
 		ui.hitIndex = 0;
+	});
+
+	/** Shows the icons of an import as they arrive, looking less often the longer it takes. */
+	const loadingIcons = $derived(data.pendingIcons > 0);
+	$effect(() => {
+		if (!loadingIcons) return;
+		let delay = 1000;
+		let timer: ReturnType<typeof setTimeout>;
+		const schedule = () => {
+			timer = setTimeout(async () => {
+				if (!document.hidden && draggingId === null) await invalidateAll();
+				delay = Math.min(delay * 1.5, 15_000);
+				if (!stopped) schedule();
+			}, delay);
+		};
+		let stopped = false;
+		schedule();
+		return () => {
+			stopped = true;
+			clearTimeout(timer);
+		};
 	});
 
 	function orderMap(list: LinkView[]): Map<number | null, number[]> {
@@ -608,6 +630,13 @@
 			>
 				{t.dashboard.firstLink}
 			</button>
+			<button
+				type="button"
+				onclick={() => ui.openTransferDialog()}
+				class="mt-4 ml-2 rounded-lg px-4 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+			>
+				{t.dashboard.importLinks}
+			</button>
 		</div>
 	{:else if !visible.length && ui.filtering}
 		<p class="py-10 text-center text-slate-600 dark:text-slate-400">
@@ -634,4 +663,8 @@
 	defaultParentId={ui.categoryDialog.parentId}
 />
 <TagDialog bind:open={ui.tagDialogOpen} tags={data.tags} />
+<TransferDialog
+	bind:open={ui.transferDialogOpen}
+	current={{ links: data.links.length, categories: data.categories.length, tags: data.tags.length }}
+/>
 <SettingsDialog bind:open={ui.settingsDialogOpen} {settings} />

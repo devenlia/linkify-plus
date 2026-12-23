@@ -125,6 +125,19 @@ export type Link = {
 	tags: string[];
 };
 
+/** One target category in the preview of a bookmark import. */
+export type BookmarkFolder = {
+	/** Category and subcategory; empty means uncategorized. */
+	path: string[];
+	/** `index` is the position in the file, which is how an import names its selection. */
+	entries: { index: number; name: string; url: string; duplicate: boolean }[];
+};
+
+/** What an uploaded file would do, shown before anything changes. */
+export type ImportPreview =
+	| { kind: 'bookmarks'; folders: BookmarkFolder[]; skipped: number }
+	| { kind: 'backup'; exportedAt: string | null; links: number; categories: number; tags: number };
+
 export type Tag = {
 	id: number;
 	name: string;

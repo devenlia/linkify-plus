@@ -37,6 +37,7 @@ export const de: Messages = {
 		editing: 'Bearbeiten',
 		editHint: 'Link anklicken zum Bearbeiten, ziehen zum Verschieben.',
 		manageTags: 'Tags verwalten',
+		transfer: 'Import & Export',
 		settings: 'Einstellungen',
 		toggleTheme: 'Design umschalten',
 		logout: 'Abmelden'
@@ -57,6 +58,7 @@ export const de: Messages = {
 		sortedBy: (mode) => `Sortiert: ${mode}`,
 		noLinks: 'Noch keine Links.',
 		firstLink: 'Ersten Link anlegen',
+		importLinks: 'Links oder Backup importieren',
 		noMatches: (query) => `Keine Treffer für „${query}“.`,
 		noTagMatches: 'Kein Link hat alle gewählten Tags.',
 		resetFilter: 'Filter zurücksetzen'
@@ -155,6 +157,47 @@ export const de: Messages = {
 		newTag: 'Neuer Tag',
 		create: 'Anlegen',
 		createFailed: 'Anlegen fehlgeschlagen.'
+	},
+	transfer: {
+		title: 'Import & Export',
+		backup: 'Backup',
+		backupHint: 'Links, Kategorien, Tags, Klickzähler und Icons in einer Datei. Das Passwort ist nicht enthalten.',
+		download: 'Backup herunterladen',
+		import: 'Import',
+		importHint: 'Ein Linkify+-Backup oder die Lesezeichen, die dein Browser als HTML-Datei exportiert hat.',
+		file: 'Datei zum Importieren',
+		reading: 'Datei wird gelesen …',
+		links: (count: number) => (count === 1 ? '1 Link' : `${count} Links`),
+		categories: (count: number) => (count === 1 ? '1 Kategorie' : `${count} Kategorien`),
+		tags: (count: number) => (count === 1 ? '1 Tag' : `${count} Tags`),
+		folderHint:
+			'Aus Ordnern werden Kategorien, vorhandene mit gleichem Namen werden weiterverwendet. Ordner ab der dritten Ebene gehen in der zweiten auf.',
+		duplicates: (count: number) => `${count} schon vorhanden oder doppelt in der Datei, nicht ausgewählt.`,
+		skipped: (count: number) => `${count} übersprungen, weil es keine Webseiten sind.`,
+		selectAll: 'Alle auswählen',
+		selected: (count: number, total: number) => `${count} von ${total} ausgewählt`,
+		duplicate: 'schon vorhanden',
+		importCount: (count: number) => (count === 1 ? '1 Link importieren' : `${count} Links importieren`),
+		importing: 'Importiert …',
+		imported: (count: number) =>
+			`${count === 1 ? '1 Link' : `${count} Links`} importiert. Die Icons folgen im Hintergrund.`,
+		backupFrom: (date: string) => `Backup vom ${date}`,
+		backupUndated: 'Backup ohne Datum',
+		replaces: (current: string) =>
+			`Beim Wiederherstellen wird alles auf diesem Dashboard ersetzt (${current}).`,
+		saveFirst: 'Vorher den aktuellen Stand herunterladen',
+		restore: 'Wiederherstellen',
+		confirmRestore: 'Wirklich alles ersetzen?',
+		restoring: 'Stellt wieder her …',
+		restored: 'Backup wiederhergestellt',
+		importFailed: 'Der Import ist fehlgeschlagen. Es wurde nichts geändert.',
+		tooLarge: 'Die Datei ist größer, als der Server annimmt. BODY_SIZE_LIMIT erhöhen und neu starten.',
+		unreadable: 'Die Datei ist beschädigt: kein gültiges JSON.',
+		unknownFile: 'Das ist weder ein Linkify+-Backup noch ein Lesezeichen-Export.',
+		newerBackup: 'Dieses Backup stammt aus einer neueren Version von Linkify+. Bitte zuerst aktualisieren.',
+		damaged: (where: string) => `Das Backup ist bei „${where}“ beschädigt. Es wurde nichts geändert.`,
+		noBookmarks: 'Die Datei enthält keine Links zu Webseiten.',
+		nothingSelected: 'Es sind keine Links ausgewählt.'
 	},
 	login: {
 		title: 'Anmelden',

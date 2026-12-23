@@ -33,6 +33,7 @@ class UiState {
 	});
 	tagDialogOpen = $state(false);
 	settingsDialogOpen = $state(false);
+	transferDialogOpen = $state(false);
 
 	constructor() {
 		if (browser) {
@@ -55,6 +56,10 @@ class UiState {
 
 	openSettingsDialog(): void {
 		this.settingsDialogOpen = true;
+	}
+
+	openTransferDialog(): void {
+		this.transferDialogOpen = true;
 	}
 
 	toggleTheme(): void {

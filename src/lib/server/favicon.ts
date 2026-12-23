@@ -158,6 +158,10 @@ export function sniffImage(bytes: Uint8Array, contentType: string): string | nul
 	return mime.startsWith('image/') && mime !== 'image/svg+xml' ? mime : null;
 }
 
+/** The name an icon is served under. It must follow from the bytes: `/icons/<hash>` is cached for good. */
+export const iconHash = (bytes: Uint8Array): string =>
+	createHash('sha256').update(bytes).digest('hex').slice(0, 32);
+
 type Candidate = { url: string; score: number };
 
 function parseSizes(sizes: string | undefined): number {
@@ -354,7 +358,7 @@ export async function resolveSite(
 		const mime = sniffImage(result.bytes, result.contentType);
 		if (!mime) continue;
 
-		const hash = createHash('sha256').update(result.bytes).digest('hex').slice(0, 32);
+		const hash = iconHash(result.bytes);
 		const iconId = upsertIcon(origin, { hash, mime, data: result.bytes });
 		return { title: parsed.title, iconId, iconHash: hash, error: null };
 	}

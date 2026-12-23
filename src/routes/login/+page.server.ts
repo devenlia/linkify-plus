@@ -8,6 +8,7 @@ import {
 	safeRedirectTarget,
 	SESSION_COOKIE
 } from '#lib/server/auth.ts';
+import { limitedFormData } from '#lib/server/body.ts';
 import { t } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,7 +25,8 @@ export const actions: Actions = {
 			return fail(429, { error: t.login.throttled });
 		}
 
-		const data = await request.formData();
+		// Anyone can post here, and BODY_SIZE_LIMIT leaves room for backup files.
+		const data = await limitedFormData(request, 16 * 1024);
 		const password = String(data.get('password') ?? '');
 
 		// Deliberately never echoes the submitted password back to the client.

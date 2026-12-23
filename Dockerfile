@@ -15,7 +15,8 @@ FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000 \
-    LINKIFY_DB=/data/linkify.db
+    LINKIFY_DB=/data/linkify.db \
+    BODY_SIZE_LIMIT=32M
 
 # adapter-node bundles everything, so there are no runtime dependencies to copy.
 COPY --from=build /app/build ./build

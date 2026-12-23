@@ -45,6 +45,7 @@ no external database and no internet access at runtime, and works on
 - Every icon and logo ships with the image, so nothing is fetched from a CDN at runtime
 - Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
 - "Frequently used" row driven by a click counter: one row, two rows, or off
+- **Backup and restore** as a single file, and **bookmark import** from any browser with a preview
 - One password for the whole app, light and dark mode, works without JavaScript
 - English or German interface, set with `LINKIFY_LANG`
 - Multi-arch Docker image (`linux/amd64`, `linux/arm64`) with a built-in health check
@@ -186,18 +187,34 @@ Published to [Docker Hub](https://hub.docker.com/r/devenlia/linkify-plus) for
 | `LINKIFY_FREQUENT_ROWS` | `1` | Default rows of "Frequently used": `0` (hidden), `1` or `2`. |
 | `LINKIFY_ICON_PLATES` | `auto` | Default for the plate behind icons that would vanish against the background: `auto` or `off`. |
 | `LINKIFY_INSECURE_TLS` | – | Set to `1` to fetch favicons from hosts with self-signed certificates — the common case for internal services. Disables certificate validation for all outbound requests, which in this app means favicon lookups and nothing else. If your services share an internal CA, mount its certificate and set `NODE_EXTRA_CA_CERTS=/path/to/ca.pem` instead, which keeps validation on. |
+| `BODY_SIZE_LIMIT` | `32M` | Largest upload, which limits the size of a backup or bookmark file. Outside the Docker image the default is `512K`, too small for most backups. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Listen address. |
 
 ## Backups
 
-Everything — links, categories, tags and the cached favicon images — lives in
-the single file under `/data`. Copying it is a complete backup. Stop the
-container first, or checkpoint the write-ahead log, so no changes are left
-behind in `linkify.db-wal`:
+In edit mode, **Import & export** downloads everything on the dashboard as one
+JSON file: links, categories, tags, click counts and the cached icons. The same
+dialog restores it, on this instance or a new one. Restoring **replaces** what is
+there, after showing what the file holds and asking once more. The password, the
+session secret and each browser's display settings are not part of the file.
+
+For scheduled backups, copy the SQLite file under `/data`. Stop the container
+first, or let SQLite write a consistent copy while it runs:
 
 ```sh
-docker exec linkify-plus node -e "new (require('node:sqlite').DatabaseSync)('/data/linkify.db').exec('PRAGMA wal_checkpoint(TRUNCATE)')"
+docker exec linkify-plus node -e "new (require('node:sqlite').DatabaseSync)('/data/linkify.db').exec(\"VACUUM INTO '/data/backup-$(date +%F).db'\")"
 ```
+
+To restore such a copy, stop the container, replace `linkify.db` with it, delete
+`linkify.db-wal` and `linkify.db-shm` if they exist, and start the container again.
+Unlike the JSON file, the copy contains the session secret, so keep it private.
+
+### Importing bookmarks
+
+Export the bookmarks of your browser as an HTML file and pick it in the same
+dialog. You choose which links to take; ones that are already on the dashboard
+are not selected. Folders become categories and subcategories, deeper folders
+are merged into the second level, and icons are fetched in the background.
 
 ## Favicons don't load
 

@@ -62,35 +62,34 @@ export type LinkInput = {
 	tags: string[];
 };
 
-export function createLink(input: LinkInput): number {
-	return tx(() => {
-		const { max } = db
-			.prepare(
-				'SELECT COALESCE(MAX(sort_index), -1) AS max FROM links WHERE category_id IS ?'
-			)
-			.get(input.categoryId) as { max: number };
+export const createLink = (input: LinkInput): number => tx(() => insertLink(input));
 
-		const timestamp = now();
-		const result = db
-			.prepare(
-				`INSERT INTO links (category_id, name, url, description, icon_override, sort_index, created_at, updated_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-			)
-			.run(
-				input.categoryId,
-				input.name,
-				input.url,
-				input.description,
-				input.iconOverride,
-				max + 1,
-				timestamp,
-				timestamp
-			);
+/** `createLink` for callers that already run a transaction. */
+export function insertLink(input: LinkInput): number {
+	const { max } = db
+		.prepare('SELECT COALESCE(MAX(sort_index), -1) AS max FROM links WHERE category_id IS ?')
+		.get(input.categoryId) as { max: number };
 
-		const id = Number(result.lastInsertRowid);
-		setLinkTags(id, input.tags);
-		return id;
-	});
+	const timestamp = now();
+	const result = db
+		.prepare(
+			`INSERT INTO links (category_id, name, url, description, icon_override, sort_index, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+		)
+		.run(
+			input.categoryId,
+			input.name,
+			input.url,
+			input.description,
+			input.iconOverride,
+			max + 1,
+			timestamp,
+			timestamp
+		);
+
+	const id = Number(result.lastInsertRowid);
+	setLinkTags(id, input.tags);
+	return id;
 }
 
 export function updateLink(id: number, input: LinkInput): void {
@@ -119,6 +118,11 @@ export function deleteLink(id: number): void {
 
 export function setLinkIcon(id: number, iconId: number | null): void {
 	db.prepare('UPDATE links SET icon_id = ? WHERE id = ?').run(iconId, id);
+}
+
+/** Leaves a link alone that got an icon in the meantime, for example by being edited. */
+export function setMissingLinkIcon(id: number, iconId: number | null): void {
+	db.prepare('UPDATE links SET icon_id = ? WHERE id = ? AND icon_id IS NULL').run(iconId, id);
 }
 
 /** Applies a new order and, implicitly, a new category for the moved link. */

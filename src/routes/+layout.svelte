@@ -163,13 +163,22 @@
 					<div class="mx-auto flex flex-wrap {data.wide ? 'max-w-[112rem]' : 'max-w-6xl'} items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
 						<span class="font-semibold">{t.header.editing}</span>
 						<span class="text-brand-800 dark:text-brand-200 max-sm:hidden">{t.header.editHint}</span>
-						<button
-							type="button"
-							onclick={() => ui.openTagDialog()}
-							class="border-brand-600/40 hover:bg-brand-100 dark:hover:bg-brand-900 ml-auto rounded-md border px-2.5 py-1 text-xs font-medium"
-						>
-							{t.header.manageTags}
-						</button>
+						<div class="ml-auto flex gap-2">
+							<button
+								type="button"
+								onclick={() => ui.openTransferDialog()}
+								class="border-brand-600/40 hover:bg-brand-100 dark:hover:bg-brand-900 rounded-md border px-2.5 py-1 text-xs font-medium"
+							>
+								{t.header.transfer}
+							</button>
+							<button
+								type="button"
+								onclick={() => ui.openTagDialog()}
+								class="border-brand-600/40 hover:bg-brand-100 dark:hover:bg-brand-900 rounded-md border px-2.5 py-1 text-xs font-medium"
+							>
+								{t.header.manageTags}
+							</button>
+						</div>
 					</div>
 				</div>
 			{/if}
