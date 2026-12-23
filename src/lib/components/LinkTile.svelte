@@ -85,7 +85,7 @@
 			}
 			countClick(link.id);
 		}}
-		class="flex h-full items-center transition {shape} {reserve}
+		class="flex h-full scroll-mt-44 scroll-mb-4 items-center transition sm:scroll-mt-28 {shape} {reserve}
 			{selected ? 'outline-brand-500 dark:outline-brand-400 outline-2 outline-offset-2' : ''}
 			{ui.editMode && onedit ? 'cursor-grab active:cursor-grabbing' : ''}"
 	>

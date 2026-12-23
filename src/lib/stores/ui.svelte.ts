@@ -1,5 +1,5 @@
 import { browser } from '$app/env';
-import type { CategoryView, Link, LinkView } from '#lib/types.ts';
+import type { CategoryView, LinkView } from '#lib/types.ts';
 
 const THEME_KEY = 'linkify-theme';
 
@@ -14,7 +14,8 @@ class UiState {
 	dark = $state(false);
 	/**
 	 * Search results in the order they are shown, and the one Enter in the
-	 * search box opens. The arrow keys move the selection.
+	 * search box opens: the best match at first, then wherever the arrow keys
+	 * move the selection.
 	 */
 	hits = $state.raw<LinkView[]>([]);
 	hitIndex = $state(0);
@@ -102,17 +103,4 @@ export function countClick(id: number): void {
 	} catch {
 		// Beacons are unavailable in some contexts — the link still opens.
 	}
-}
-
-/** Case-insensitive match across name, URL, description and tags. */
-export function matchesFilter(link: Link, query: string, tags: string[]): boolean {
-	if (tags.length && !tags.every((tag) => link.tags.some((entry) => entry === tag))) return false;
-
-	const needle = query.trim().toLowerCase();
-	if (!needle) return true;
-
-	const haystack = [link.name, link.url, link.description ?? '', link.tags.join(' ')]
-		.join(' ')
-		.toLowerCase();
-	return needle.split(/\s+/).every((part) => haystack.includes(part));
 }

@@ -43,7 +43,7 @@ no external database and no internet access at runtime, and works on
 - **Icons that stay visible in both themes**: logos with light and dark variants switch with the theme, and any other icon that would vanish against its tile gets a contrasting plate
 - 5,500 bundled category icons — Lucide plus the Simple Icons brand set, searchable in German and English
 - Every icon and logo ships with the image, so nothing is fetched from a CDN at runtime
-- Colour-coded tags with a management dialog, and instant search (press <kbd>/</kbd>, <kbd>Esc</kbd> clears)
+- Colour-coded tags with a management dialog, and instant search that ranks by relevance and forgives typos (press <kbd>/</kbd>, <kbd>Enter</kbd> opens the best match, <kbd>Esc</kbd> clears)
 - "Frequently used" row driven by a click counter: one row, two rows, or off
 - One password for the whole app, light and dark mode, works without JavaScript
 - English or German interface, set with `LINKIFY_LANG`
