@@ -10,9 +10,10 @@
 	import { resultError } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import { toasts } from '#lib/stores/toasts.svelte.ts';
+	import { collapsedCookie } from '#lib/collapsed.ts';
 	import { columnCount, COLUMNS_COOKIE, packColumns } from '#lib/columns.ts';
 	import { matchesFilter, ui } from '#lib/stores/ui.svelte.ts';
-	import { sortLinks, tagColor, type CategoryView, type LinkView } from '#lib/types.ts';
+	import { sortLinks, tagColor, UNCATEGORIZED, type CategoryView, type LinkView } from '#lib/types.ts';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -71,6 +72,25 @@
 		return result;
 	});
 
+	/*
+	 * Folded categories. Editing and searching show everything: a link cannot
+	 * be dragged into, or found in, a category that is folded away.
+	 */
+	const collapsible = $derived(!ui.editMode && !ui.filtering);
+	let collapsed = $derived(new Set(data.collapsed));
+	const groupId = (group: Group) => group.category?.id ?? UNCATEGORIZED;
+	const isOpen = (group: Group) => !collapsible || !collapsed.has(groupId(group));
+
+	function toggleGroup(group: Group) {
+		const id = groupId(group);
+		// Ids of deleted categories are dropped on the way.
+		const known = new Set([UNCATEGORIZED, ...data.categories.map((category) => category.id)]);
+		const next = new Set([...collapsed].filter((entry) => known.has(entry)));
+		if (!next.delete(id)) next.add(id);
+		collapsed = next;
+		document.cookie = collapsedCookie(next);
+	}
+
 	/** A parent that only holds subcategories needs no empty grid of its own. */
 	const showsOwnGrid = (group: Group) =>
 		group.links.length > 0 || !group.children.length || (ui.editMode && !ui.filtering);
@@ -105,7 +125,10 @@
 		return counts;
 	});
 
-	/** Rough card height in rows: header, sub-headers, links (an empty list counts as one). */
+	/**
+	 * Rough card height in rows: header, sub-headers, links (an empty list counts
+	 * as one). Folding is ignored on purpose, so it never moves a card elsewhere.
+	 */
 	function weightOf(group: Group): number {
 		const rows = (category: CategoryView | null) =>
 			Math.max(1, savedCounts.get(category?.id ?? null) ?? 0);
@@ -309,11 +332,30 @@
 
 <svelte:head><title>Linkify+</title></svelte:head>
 
+{#snippet title(group: Group, name: string)}
+	<!--
+		Always the same element, only disabled where nothing folds, and the header
+		around it keeps its width: either change would break the browser's scroll
+		anchoring, and the page would jump when edit mode changes the height above.
+		The ::after covers the count and the chevron, so the whole header is the
+		target.
+	-->
+	<button
+		type="button"
+		disabled={!collapsible}
+		onclick={() => toggleGroup(group)}
+		aria-expanded={collapsible ? isOpen(group) : undefined}
+		class="rounded text-left [text-transform:inherit] {collapsible
+			? 'hover:text-brand-700 dark:hover:text-brand-300 after:absolute after:inset-x-0 after:-inset-y-1'
+			: ''}">{name}</button
+	>
+{/snippet}
+
 {#snippet header(group: Group, level: 2 | 3)}
 	{@const id = group.category?.id ?? 'none'}
 	{@const name = group.category?.name ?? t.dashboard.uncategorized}
 	<div
-		class="group/cat flex items-center gap-1 {level === 3
+		class="group/cat relative flex items-center gap-1 {layout === 'columns' ? '' : 'w-fit max-w-full'} {level === 3
 			? 'mb-1.5'
 			: layout === 'columns'
 				? 'mb-1.5 px-1.5'
@@ -327,7 +369,7 @@
 				{#if group.category}
 					<CategoryIcon markup={group.category.iconSvg} fallback={group.category.icon} size="size-4" />
 				{/if}
-				{name}
+				{@render title(group, name)}
 			</h2>
 		{:else}
 			<h3
@@ -336,12 +378,26 @@
 					? 'px-1.5 tracking-wide uppercase'
 					: ''}"
 			>
-				{name}
+				{@render title(group, name)}
 			</h3>
 		{/if}
 		<span class="text-xs text-slate-600 dark:text-slate-400" aria-hidden="true">
 			{group.links.length + group.children.reduce((sum, child) => sum + child.links.length, 0)}
 		</span>
+		{#if collapsible}
+			<svg
+				viewBox="0 0 24 24"
+				aria-hidden="true"
+				class="size-4 shrink-0 text-slate-500 transition-transform dark:text-slate-400 {layout === 'columns'
+					? 'ml-auto'
+					: ''} {isOpen(group) ? '' : '-rotate-90'}"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+			>
+				<path d="m6 9 6 6 6-6" />
+			</svg>
+		{/if}
 
 		{#if ui.editMode && group.category}
 			{@const category = group.category}
@@ -501,11 +557,11 @@
 		aria-labelledby="group-{group.category?.id ?? 'none'}"
 	>
 		{@render header(group, 2)}
-		{#if showsOwnGrid(group)}
+		{#if isOpen(group) && showsOwnGrid(group)}
 			{@render grid(group)}
 		{/if}
 
-		{#each group.children as child (child.category?.id)}
+		{#each isOpen(group) ? group.children : [] as child (child.category?.id)}
 			<section
 				class={layout === 'columns'
 					? 'mt-3 border-t border-slate-200 pt-3 dark:border-slate-800'
@@ -513,7 +569,9 @@
 				aria-labelledby="group-{child.category?.id}"
 			>
 				{@render header(child, 3)}
-				{@render grid(child)}
+				{#if isOpen(child)}
+					{@render grid(child)}
+				{/if}
 			</section>
 		{/each}
 	</section>

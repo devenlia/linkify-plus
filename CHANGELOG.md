@@ -8,6 +8,11 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- Categories and subcategories fold away with a click on their heading. Each browser
+  remembers its own; searching, filtering by tag and edit mode always show everything.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added
