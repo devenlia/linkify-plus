@@ -30,6 +30,7 @@ import {
 	tagNameTaken,
 	updateTag
 } from '#lib/server/db/tags.ts';
+import { COLLAPSED_COOKIE, parseCollapsed } from '#lib/collapsed.ts';
 import { COLUMNS_COOKIE } from '#lib/columns.ts';
 import { readUiSettings, writeUiSettings } from '#lib/server/ui-settings.ts';
 import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
@@ -63,7 +64,8 @@ export const load: PageServerLoad = ({ cookies }) => ({
 	settings: readUiSettings(cookies),
 	// How many cards fit side by side on this device, remembered by the column
 	// view so the server renders the same board the browser will settle on.
-	columnsHint: columnsHint(cookies?.get(COLUMNS_COOKIE))
+	columnsHint: columnsHint(cookies?.get(COLUMNS_COOKIE)),
+	collapsed: parseCollapsed(cookies?.get(COLLAPSED_COOKIE))
 });
 
 function columnsHint(raw: string | undefined): number {
@@ -237,11 +239,24 @@ export const actions: Actions = {
 		return { success: true };
 	},
 
-	deleteCategory: async ({ request }) => {
+	deleteCategory: async ({ request, cookies, url }) => {
 		const id = requireId(await request.formData());
 		if (!id) return fail(400, { error: t.errors.unknownCategory });
 		// Links survive and move to the "Uncategorized" group.
 		deleteCategory(id);
+
+		// SQLite may hand the id to the next category, which must not start folded.
+		const collapsed = parseCollapsed(cookies.get(COLLAPSED_COOKIE));
+		if (collapsed.includes(id)) {
+			cookies.set(COLLAPSED_COOKIE, collapsed.filter((entry) => entry !== id).join('.'), {
+				path: '/',
+				// The browser writes this one itself when a category is folded.
+				httpOnly: false,
+				sameSite: 'lax',
+				secure: url.protocol === 'https:',
+				maxAge: 60 * 60 * 24 * 365
+			});
+		}
 		return { success: true };
 	},
 

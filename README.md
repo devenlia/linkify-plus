@@ -36,6 +36,7 @@ no external database and no internet access at runtime, and works on
 ## Features
 
 - Links as tiles, grouped into categories with **one level of subcategories**
+- Categories **fold away** with a click on their heading, remembered per browser
 - **Three layouts**: classic tiles, compact one-line tiles, or columns with one card per category
 - Per-category sort order: manual (drag & drop or keyboard), by name, or most used
 - Automatic favicon and page-title lookup, cached per origin inside the database

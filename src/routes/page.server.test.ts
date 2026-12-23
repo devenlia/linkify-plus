@@ -76,6 +76,22 @@ describe('load', () => {
 		expect(data.settings).toEqual({ layout: 'compact', frequentRows: 1, iconPlates: 'auto' });
 	});
 
+	it('knows which categories this browser folded away', async () => {
+		const jar = cookieJar();
+		const collapsedOf = async () => ((await load({ cookies: jar } as never)) as { collapsed: number[] }).collapsed;
+		expect(await collapsedOf()).toEqual([]);
+		jar.set('linkify-collapsed', '0.7.oops');
+		expect(await collapsedOf()).toEqual([0, 7]);
+	});
+
+	it('forgets a folded category once it is deleted, since its id can come back', async () => {
+		const id = createCategory({ name: 'Old', icon: null, parentId: null, sortMode: 'manual' });
+		const jar = cookieJar();
+		jar.set('linkify-collapsed', `0.${id}`);
+		await act('deleteCategory', { id: String(id) }, jar);
+		expect(jar.get('linkify-collapsed')).toBe('0');
+	});
+
 	it('resolves the theme variants of a library logo', async () => {
 		createLink(linkInput({ iconOverride: 'logo:github' }));
 		createLink(linkInput({ name: 'Jellyfin', iconOverride: 'logo:jellyfin' }));
