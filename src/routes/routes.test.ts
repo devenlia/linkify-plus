@@ -4,6 +4,7 @@ import { POST as click } from './api/click/+server';
 import { GET as icons } from './api/icons/+server';
 import { GET as logos } from './api/logos/+server';
 import { GET as metadata } from './api/metadata/+server';
+import { GET as exportBackup } from './export/+server';
 import { GET as health } from './health/+server';
 import { GET as iconBlob } from './icons/[hash]/+server';
 import { actions as loginActions, load as loginLoad } from './login/+page.server';
@@ -109,7 +110,28 @@ describe('/api/metadata', () => {
 	});
 });
 
+describe('/export', () => {
+	it('downloads a dated backup that is never cached', async () => {
+		const response = await exportBackup(event({}));
+		expect(response.headers.get('content-disposition')).toMatch(
+			/^attachment; filename="linkify-plus-\d{4}-\d\d-\d\d\.json"$/
+		);
+		expect(response.headers.get('cache-control')).toBe('no-store');
+		expect(await response.json()).toMatchObject({ app: 'linkify-plus', format: 1, links: [] });
+	});
+});
+
 describe('login', () => {
+	it('refuses an oversized body, since anyone can post here', async () => {
+		vi.stubEnv('LINKIFY_PASSWORD', 'secret');
+		const url = new URL('http://links.lan/login');
+		const request = postRequest(url.href, { password: 'x'.repeat(20_000) });
+		const error = await thrown(() =>
+			loginActions.default(event({ request, url, getClientAddress: () => 'large' }))
+		);
+		expect(error).toMatchObject({ status: 413 });
+	});
+
 	const cookies = () => {
 		const jar = new Map<string, string>();
 		return {

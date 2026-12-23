@@ -1,8 +1,10 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { actions, load } from './+page.server';
 import { categoryExists, createCategory, listCategories } from '#lib/server/db/categories.ts';
 import { createLink, getLink, listLinks } from '#lib/server/db/links.ts';
+import { createBackup } from '#lib/server/backup.ts';
+import { pendingIcons } from '#lib/server/icon-queue.ts';
 import { setLocale } from '#lib/i18n/index.ts';
 import type { LinkView } from '#lib/types.ts';
 import { createTag, getTag, listTags } from '#lib/server/db/tags.ts';
@@ -374,5 +376,86 @@ describe('reordering', () => {
 		const b = createCategory('B', null);
 		await act('reorderCategories', { ids: `${b},${a}` });
 		expect(listCategories().map((category) => category.name)).toEqual(['B', 'A']);
+	});
+});
+
+describe('import and restore', () => {
+	const upload = (name: ActionName, content: string, fields: Record<string, string> = {}) => {
+		const body = new FormData();
+		body.set('file', new File([content], 'upload'));
+		for (const [key, value] of Object.entries(fields)) body.set(key, value);
+		const request = new Request(`http://links.lan/?/${name}`, { method: 'POST', body });
+		const action = actions[name] as (event: RequestEvent) => unknown;
+		return action({ request } as unknown as RequestEvent);
+	};
+
+	const BOOKMARKS = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
+<DL><p>
+	<DT><H3>Media</H3>
+	<DL><p>
+		<DT><A HREF="https://jellyfin.lan/">Jellyfin</A>
+		<DT><A HREF="https://jellyfin.lan/web">Jellyfin Web</A>
+		<DT><A HREF="https://plex.lan/">Plex</A>
+	</DL><p>
+</DL><p>`;
+
+	it('previews bookmarks without changing anything', async () => {
+		createLink(linkInput({ url: 'https://plex.lan/' }));
+		expect(await upload('previewImport', BOOKMARKS)).toMatchObject({
+			preview: {
+				kind: 'bookmarks',
+				skipped: 0,
+				folders: [{ path: ['Media'], entries: [{ duplicate: false }, { duplicate: false }, { duplicate: true }] }]
+			}
+		});
+		expect(listLinks()).toHaveLength(1);
+		expect(listCategories()).toEqual([]);
+	});
+
+	it('imports the selection and fetches its icons in the background', async () => {
+		const { urls } = mockFetch({
+			'https://jellyfin.lan/': html('<link rel="icon" href="/i.png">'),
+			'https://jellyfin.lan/i.png': image(PNG)
+		});
+		expect(await upload('importBookmarks', BOOKMARKS, { selected: '0,1,99' })).toEqual({ imported: 2 });
+		expect(listLinks().map((link) => link.name)).toEqual(['Jellyfin', 'Jellyfin Web']);
+
+		await vi.waitFor(() => expect(pendingIcons()).toBe(0));
+		expect(listLinks().every((link) => link.iconHash)).toBe(true);
+		// One lookup serves both links of the host.
+		expect(urls()).toEqual(['https://jellyfin.lan/', 'https://jellyfin.lan/i.png']);
+	});
+
+	it('refuses an empty selection and files it does not know', async () => {
+		expect(await upload('importBookmarks', BOOKMARKS, { selected: '' })).toMatchObject({ status: 400 });
+		for (const content of ['', 'hello', '{}', '{broken', '<!DOCTYPE NETSCAPE-Bookmark-file-1>']) {
+			expect(await upload('previewImport', content), content).toMatchObject({ status: 400 });
+		}
+	});
+
+	it('previews and restores a backup', async () => {
+		const category = createCategory('Media', null);
+		createLink(linkInput({ categoryId: category }));
+		const file = createBackup();
+		resetDb();
+		createLink(linkInput({ name: 'Other' }));
+
+		expect(await upload('previewImport', file)).toMatchObject({
+			preview: { kind: 'backup', links: 1, categories: 1, tags: 0 }
+		});
+		expect(listLinks()[0].name).toBe('Other');
+
+		expect(await upload('restoreBackup', file)).toEqual({ success: true });
+		expect(listLinks().map((link) => link.name)).toEqual(['Grafana']);
+	});
+
+	it('keeps everything when the backup is refused', async () => {
+		createLink(linkInput());
+		const broken = createBackup().replace('https://grafana.lan/', 'javascript:alert(1)');
+		expect(await upload('restoreBackup', broken)).toMatchObject({
+			status: 400,
+			data: { error: expect.stringContaining('links[0].url') }
+		});
+		expect(listLinks()).toHaveLength(1);
 	});
 });

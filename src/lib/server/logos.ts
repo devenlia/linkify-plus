@@ -100,3 +100,7 @@ export function searchLogos(query: string, limit = 96): string[] {
 	hits.sort((a, b) => a.score - b.score || a.name.localeCompare(b.name));
 	return hits.slice(0, limit).map((hit) => hit.name);
 }
+
+/** Drops a `logo:` reference to a logo this build does not ship. */
+export const knownIconOverride = (value: string | null): string | null =>
+	value?.startsWith(LOGO_PREFIX) && !logoName(value) ? null : value;

@@ -8,6 +8,21 @@ While the version is `0.x`, a minor release may contain breaking changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Backup and restore in the app.** "Import & export" in edit mode downloads links,
+  categories, tags, click counts and cached icons as one JSON file, and restores it
+  after showing what it holds. The file contains neither the password nor the session
+  secret.
+- **Bookmark import.** The same dialog reads the HTML file every browser exports. Folders
+  become categories, links that are already there are not selected, and the icons are
+  fetched in the background.
+
+### Changed
+
+- The Docker image accepts uploads of up to 32 MB (`BODY_SIZE_LIMIT=32M`). Outside
+  Docker, set the variable yourself; the default of 512 KB is too small for most backups.
+
 ## [0.4.0] - 2026-12-16
 
 ### Added

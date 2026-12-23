@@ -30,17 +30,26 @@ import {
 	tagNameTaken,
 	updateTag
 } from '#lib/server/db/tags.ts';
+import { replaceContent } from '#lib/server/db/transfer.ts';
+import { parseBackup } from '#lib/server/backup.ts';
+import {
+	importBookmarks,
+	isBookmarkFile,
+	parseBookmarks,
+	previewBookmarks
+} from '#lib/server/bookmarks.ts';
 import { COLUMNS_COOKIE } from '#lib/columns.ts';
 import { readUiSettings, writeUiSettings } from '#lib/server/ui-settings.ts';
 import { normalizeUrl, resolveSite } from '#lib/server/favicon.ts';
+import { pendingIcons, queueIcons } from '#lib/server/icon-queue.ts';
 import { getIcon } from '#lib/server/icons.ts';
-import { logoName, themedLogo } from '#lib/server/logos.ts';
+import { knownIconOverride, logoName, themedLogo } from '#lib/server/logos.ts';
 import {
 	faviconErrorMessage,
 	isSortMode,
-	LOGO_PREFIX,
 	parseUiSettings,
-	randomTagColor
+	randomTagColor,
+	type ImportPreview
 } from '#lib/types.ts';
 import { t } from '#lib/i18n/index.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -61,6 +70,8 @@ export const load: PageServerLoad = ({ cookies }) => ({
 	})),
 	tags: listTags(),
 	settings: readUiSettings(cookies),
+	// Icons of an import arrive after its response; the page looks again until this is 0.
+	pendingIcons: pendingIcons(),
 	// How many cards fit side by side on this device, remembered by the column
 	// view so the server renders the same board the browser will settle on.
 	columnsHint: columnsHint(cookies?.get(COLUMNS_COOKIE))
@@ -85,13 +96,8 @@ function requireId(data: FormData, key = 'id'): number | null {
 	return Number.isInteger(value) && value > 0 ? value : null;
 }
 
-/** Drops a `logo:` reference to a logo this build does not ship. */
-function iconOverrideOf(data: FormData): string | null {
-	const value = text(data, 'iconOverride').slice(0, 300);
-	if (!value) return null;
-	if (value.startsWith(LOGO_PREFIX)) return logoName(value) ? value : null;
-	return value;
-}
+const iconOverrideOf = (data: FormData): string | null =>
+	knownIconOverride(text(data, 'iconOverride').slice(0, 300) || null);
 
 /** Only accepts a full hex colour; anything else gets `fallback`. */
 function colorOf(data: FormData, fallback: string): string {
@@ -101,6 +107,11 @@ function colorOf(data: FormData, fallback: string): string {
 
 function tagName(data: FormData): string {
 	return text(data, 'name').replace(/\s+/g, ' ').slice(0, 32);
+}
+
+async function uploadedText(data: FormData): Promise<string> {
+	const file = data.get('file');
+	return file instanceof File ? (await file.text()).trim() : '';
 }
 
 function parseIdList(value: string): number[] {
@@ -294,6 +305,51 @@ export const actions: Actions = {
 		const ids = parseIdList(text(await request.formData(), 'ids'));
 		if (!ids.length) return fail(400, { error: t.common.noOrder });
 		reorderCategories(ids);
+		return { success: true };
+	},
+
+	/** Reads a backup or a bookmark file and reports what it holds, without changing anything. */
+	previewImport: async ({ request }) => {
+		const content = await uploadedText(await request.formData());
+		if (isBookmarkFile(content)) {
+			const { bookmarks, skipped } = parseBookmarks(content);
+			if (!bookmarks.length) return fail(400, { error: t.transfer.noBookmarks });
+			const preview: ImportPreview = {
+				kind: 'bookmarks',
+				folders: previewBookmarks(bookmarks),
+				skipped
+			};
+			return { preview };
+		}
+		if (!content.startsWith('{')) return fail(400, { error: t.transfer.unknownFile });
+
+		const backup = parseBackup(content);
+		if ('error' in backup) return fail(400, { error: backup.error });
+		const preview: ImportPreview = {
+			kind: 'backup',
+			exportedAt: backup.exportedAt,
+			links: backup.links.length,
+			categories: backup.categories.length,
+			tags: backup.tags.length
+		};
+		return { preview };
+	},
+
+	// The file is sent again with the confirmation, so the server keeps no state in between.
+	importBookmarks: async ({ request }) => {
+		const data = await request.formData();
+		const { bookmarks } = parseBookmarks(await uploadedText(data));
+		const selected = new Set(text(data, 'selected').split(',').filter(Boolean).map(Number));
+		const chosen = bookmarks.filter((_, index) => selected.has(index));
+		if (!chosen.length) return fail(400, { error: t.transfer.nothingSelected });
+		queueIcons(importBookmarks(chosen));
+		return { imported: chosen.length };
+	},
+
+	restoreBackup: async ({ request }) => {
+		const backup = parseBackup(await uploadedText(await request.formData()));
+		if ('error' in backup) return fail(400, { error: backup.error });
+		queueIcons(replaceContent(backup));
 		return { success: true };
 	},
 

@@ -13,6 +13,8 @@ const dir = new URL(`../.e2e/${process.env.E2E_DB_DIR ?? 'db'}/`, import.meta.ur
 rmSync(dir, { recursive: true, force: true });
 mkdirSync(dir, { recursive: true });
 
+// Same as in the Dockerfile; adapter-node's default of 512K is too small for backups.
+process.env.BODY_SIZE_LIMIT = '32M';
 process.env.LINKIFY_DB = new URL('linkify.db', dir).pathname;
 
 await import('../build/index.js');
